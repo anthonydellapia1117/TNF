@@ -45,6 +45,33 @@ describe("GET /api/grid-image", () => {
     if (process.env.GRID_IMAGE_OUT) writeFileSync(`${process.env.GRID_IMAGE_OUT}/g02.png`, b);
   });
 
+  // Until 2026-12-23 the name box clipped the bottoms off g, p, q and y. Block
+  // 1 is "gypq" here: its ink must reach well below the baseline, stay inside
+  // the cell, and leave a clear band under the block number.
+  it("draws a name's descenders in full, clear of the block number", async () => {
+    const rowsOfInk = async (name: string) => {
+      const saved = BLOCKS[0].display_name;
+      BLOCKS[0].display_name = name;
+      const b = Buffer.from(await (await GET(req("2"))).arrayBuffer());
+      BLOCKS[0].display_name = saved;
+      const { default: sharp } = await import("sharp");
+      // The inside of block 1: x 150 to 276, y 192 to 278.
+      const { data, info } = await sharp(b).extract({ left: 150, top: 192, width: 126, height: 86 }).greyscale().raw().toBuffer({ resolveWithObject: true });
+      const ink: number[] = [];
+      for (let y = 0; y < info.height; y++) {
+        if (data.subarray(y * info.width * info.channels, (y + 1) * info.width * info.channels).some((v) => v > 90)) ink.push(y);
+      }
+      return ink;
+    };
+    const flat = await rowsOfInk("xxxx");
+    const deep = await rowsOfInk("gypq");
+    expect(Math.max(...deep) - Math.max(...flat)).toBeGreaterThanOrEqual(5);
+    const two = await rowsOfInk("Philadelphia Poultry");
+    expect(Math.max(...two)).toBeLessThan(84);
+    // An empty row between the number and the first line of a two-line name.
+    expect(two.some((y, i) => i > 0 && y - two[i - 1] > 1 && y < 40)).toBe(true);
+  });
+
   it("draws each published game of the day, each its own picture", async () => {
     const [a, b] = await Promise.all([GET(req("2")), GET(req("3"))]);
     const [ba, bb] = [Buffer.from(await a.arrayBuffer()), Buffer.from(await b.arrayBuffer())];

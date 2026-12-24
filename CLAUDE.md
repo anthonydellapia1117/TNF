@@ -72,18 +72,15 @@ Anthony's calls, not inferences. Do not relax one without him saying so.
   at $250. They were RM's until 2026-11-27, when Anthony ruled that money
   given to **Billy Agnes**, a former participant and not an owner, counts as
   **Mike Pungitore's (MAP)**. Mike has the cash. Scro and frank animal were
-  recorded paid that day and their blocks are assigned. M & M was not: 70 and
-  77 were still reserved on 2026-12-23. Until Anthony's `DECISION TNF:` email
-  records M & M's money, nothing is recorded and no block is promoted,
-  whatever Esgro, Billy or Mike writes.
+  recorded paid that day and M & M on 2026-12-23, on Anthony's word, so **all
+  three are paid and all 6 blocks are assigned.**
   - **Nicco Esgro is a separate participant** (blocks 15 and 24), paid $500
     by Venmo on 2026-08-21. That payment covers his own two blocks and
     nobody else's.
   - **The sweep reads any Esgro mail as about all three rows and keeps at
     most one open queue row for the crew's money** (`docs/SWEEP_PROMPT.md`
-    8c). The row open since 2026-11-20 still reads "Esgro crew 1,500 with
-    Billy Agnes - Anthony to collect; DECISION email records it."; its amount
-    and holder are out of date, and closing it is Anthony's. The six per-message rows it staged from Oct 26 to Nov
+    8c). Anthony closed the row on 2026-12-23, and none is open. This applies
+    again only if the ledger shows one of the three owing. The six per-message rows it staged from Oct 26 to Nov
     18 were dismissed as superseded by that one on 2026-11-20. A Venmo
     receipt, a fewer-blocks request or a release asked for by someone else is
     a different decision and gets its own row, as it would for anyone. The
@@ -107,8 +104,8 @@ Anthony's calls, not inferences. Do not relax one without him saying so.
     58 and 78 for Tony.
   - **Mike (Michael) Capelli and Tony Capelli are two people; never merge
     them.** Michael holds 18 and 43, Tony ("A. Capelli") holds 47 and 82.
-    Both are Mike Pungitore's to collect. Michael's row and his payment still
-    read RM on 2026-12-23; moving them waits for Anthony's yes.
+    Both are Mike Pungitore's to collect. Michael's row and his payment moved
+    from RM to MAP on 2026-12-23.
   - **Tuddy, T, Steve Tutti and Stephen Tomiselli are one person**, blocks
     34 and 50, one RM row.
 - **Thanksgiving game-day automation (Anthony, 2026-11-23, Part N).**
