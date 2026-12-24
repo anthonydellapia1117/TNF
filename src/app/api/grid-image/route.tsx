@@ -27,6 +27,8 @@ const TITLE_H = 62;
 const BAR_H = 54;
 const DIGIT_H = 54;
 const GAP = 4;
+// The name's own space starts under the block number, so the two never touch.
+const NAME_TOP = 28;
 const H = TITLE_H + BAR_H + DIGIT_H + 10 * (CELL_H + GAP) + 20;
 
 const C = {
@@ -157,18 +159,29 @@ function Picture({ m }: { m: GridImageModel }) {
                     <div
                       style={{
                         display: "flex",
+                        position: "absolute",
+                        top: NAME_TOP,
+                        left: 4,
                         width: CELL - 12,
-                        maxHeight: CELL_H - 26,
-                        marginTop: 14,
+                        height: CELL_H - 4 - NAME_TOP,
+                        alignItems: "center",
                         justifyContent: "center",
-                        textAlign: "center",
-                        fontSize: 21,
-                        lineHeight: 1.1,
-                        overflow: "hidden",
-                        wordBreak: "break-word",
                       }}
                     >
-                      {cell.name ?? "open"}
+                      {/* No overflow: hidden here: it cut the bottoms off g, p, q and y. */}
+                      <div
+                        style={{
+                          display: "flex",
+                          width: CELL - 12,
+                          justifyContent: "center",
+                          textAlign: "center",
+                          fontSize: (cell.name ?? "").length > 24 ? 16 : 21,
+                          lineHeight: 1.25,
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        {cell.name ?? "open"}
+                      </div>
                     </div>
                   </div>
                 ))}

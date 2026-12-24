@@ -5,7 +5,7 @@ the rulebook: `CLAUDE.md` is the rulebook and outranks everything here. Every
 figure below came from a SELECT on production or a trigger read-back on Mon
 Nov 23, 2026, between 10:16 and 10:30 PM ET, and is stale the moment someone
 presses a button. Section 2's counts and owner table, section 9's owner notes
-and open items 5, 6 and 8 were re-read on Wed Dec 23, 2026, at 8:50 PM ET.
+and open items 5, 6 and 8 were re-read on Wed Dec 23, 2026, at 9:10 PM ET.
 Read the live value before acting on any of them. No
 address appears in this file, and none ever goes into the repo.
 
@@ -30,22 +30,22 @@ Read in this order: `CLAUDE.md`, `docs/ROUTINES.md`, `docs/DISPATCH_PROMPT.md`,
   `https://ad-26-tnf.vercel.app`. Supabase project `bqisojzdwodwaznzwega`.
   Repo `anthonydellapia1117/TNF`, default branch `main`.
 
-## 2. State, as re-read on 2026-12-23 at 8:50 PM ET
+## 2. State, as re-read on 2026-12-23 at 9:10 PM ET
 
 | What | Value | Source |
 |---|---|---|
-| Blocks | 94 assigned, 6 reserved (20, 47, 70, 72, 77, 82), 0 available, 100 in all | `blocks` |
+| Blocks | 96 assigned, 4 reserved (20, 47, 72, 82), 0 available, 100 in all | `blocks` |
 | Comped blocks | 58 and 78 only, Anthony's free entry since 2026-12-22 | `blocks.comped` |
 | Participants | 54 rows, 46 holding at least one block | `participants`, `blocks` |
-| Holders' own addresses | 36 distinct. 9 holding participants have no address and get no pool email | `participants` |
-| Payment rows | 63: 22 venmo, 36 cash, 5 correction | `payments` |
-| Payouts | 10: 8 paid, 2 owed | `payouts` |
+| Holders' own addresses | 37 distinct. 7 holding participants have no address and get no pool email | `participants` |
+| Payment rows | 66: 22 venmo, 38 cash, 6 correction | `payments` |
+| Payouts | 10, all paid | `payouts` |
 | Games | 10, all date-confirmed: G01 to G05 `final`, G06 to G10 `scheduled` and not drawn | `games` |
 | Digits check | `admin_verify_digits()`: 5 games listed, `all_ok` true | function |
 | `email_sends` | 598 rows, 0 unsent: recruit_broadcast 137, winners 116, gameday 113, recruit 101, format_change 41, holder_checkin 36, kickoff 35, answer 16, game_list 2, note 1 | `email_sends` |
-| Queue | 24 rows, 2 open: source `crew:esgro`, staged 2026-11-20, and a question about blocks 11 and 28, staged 2026-11-25 | `pending_actions` |
+| Queue | 24 rows, none open | `pending_actions` |
 | Prospects | 130 rows, 123 active | `prospects` |
-| Audit log | 914 rows, highest id 1024 | `audit_log` |
+| Audit log | 925 rows, highest id 1035 | `audit_log` |
 | Migrations | 45 files in the repo; production records 46 rows, the latest `20261126184132 note_email`. The one-row difference was not reconciled on this date | `supabase_migrations.schema_migrations` |
 | Config | price 25000 cents, halftime 75000, final 150000 (regular and holiday the same), `claim_deadline` 2026-11-24, timezone America/New_York, `season_mode` false | `config` |
 
@@ -57,8 +57,8 @@ Blocks by owner code (who collects), from `blocks` joined to `participants`:
 | Code | Owner | Address on file | Participants holding | Assigned | Reserved |
 |---|---|---|---|---|---|
 | AVD | Anthony DellaPia | yes | 21 | 46 | 0 |
-| RM | Ronnie Malandro | yes | 17 | 36 | 0 |
-| MAP | Michael Pungitore | yes, and one alt | 7 | 10 | 6 |
+| RM | Ronnie Malandro | yes | 16 | 34 | 0 |
+| MAP | Michael Pungitore | yes, and one alt | 8 | 14 | 4 |
 | JPOD | Julian Podagrosi | yes | 1 | 2 | 0 |
 | BG | Billy Guyon | yes | 0 | 0 | 0 |
 | EJD | Ernie DellaPia Jr. | yes | 0 | 0 | 0 |
@@ -67,7 +67,7 @@ Blocks by owner code (who collects), from `blocks` joined to `participants`:
 | TJA | TJ Auletto | yes | 0 | 0 | 0 |
 | DN | Dom Novelli | **no** | 0 | 0 | 0 |
 
-46 + 36 + 16 + 2 = 100 blocks. 21 + 17 + 7 + 1 = 46 holders.
+46 + 34 + 18 + 2 = 100 blocks. 21 + 16 + 8 + 1 = 46 holders.
 
 The schedule, from `games` (kickoff in ET):
 
@@ -139,7 +139,7 @@ the mornings after.
 has no payout behind it, which is what happens when a reserved (unpaid) block
 wins: it cannot name a payout that is not owed, and it never says a block is
 unpaid. The run stages one NEEDS ANTHONY row (`winners:<date>`) and sends
-nothing. With 6 of 100 blocks reserved (2026-12-23) and two winners a game, it can happen.
+nothing. With 4 of 100 blocks reserved (2026-12-23) and two winners a game, it can happen.
 What Anthony does is his call; if he records the payment and re-enters that
 score at `/admin/score`, the next results fire sends it.
 
@@ -250,8 +250,8 @@ Each of these produced a rule. The rule is in `CLAUDE.md`; this is the index.
   day emails. MAP has an alt address; it is never addressed.
 - **MAP's book holds Esgro's crew** since 2026-11-27: three participant rows
   (Anthony Esgro, frank animal, M & M), 6 blocks. Money given to Billy Agnes,
-  a former participant and not an owner, counts as Mike's. Anthony Esgro and
-  frank animal are recorded paid; M & M is not, and waits for Anthony. frank
+  a former participant and not an owner, counts as Mike's. All three
+  are recorded paid, the last on 2026-12-23. frank
   animal and M & M share one contact and are two people. Nicco Esgro is a separate, paid participant.
 - **JPOD** Julian Podagrosi holds one participant's cash; that participant
   stays JPOD.
@@ -299,12 +299,11 @@ Each of these produced a rule. The rule is in `CLAUDE.md`; this is the index.
    to `docs/DISPATCH_PROMPT.md`; not done, because Part O named the hours.
 4. **A session cannot read a fired run's report.** No tool here returns
    another session's transcript. The run record gives status and times only.
-5. **6 reserved blocks** (20, 47, 70, 72, 77, 82). A reserved block that wins holds that date's
+5. **4 reserved blocks** (20, 47, 72, 82). A reserved block that wins holds that date's
    winners email (section 4).
-6. **9 holders have no address** and get none of the three day emails.
+6. **7 holders have no address** and get none of the three day emails.
 7. **DN has no address.**
-8. **Two open queue rows**, both about Esgro: the crew row, and his question
-   about blocks 11 and 28. Closing them is Anthony's.
+8. **The queue is empty** since 2026-12-23: both Esgro rows are closed.
 9. **The rehearsal harness** (a local Postgres under libfaketime, a
    pseudonymized copy of production, a driver for Tue to Sat and one for the
    dispatcher's hours) lives only in a session scratchpad and will be lost.
