@@ -218,6 +218,7 @@ describe("sweep prompt: 8c, Esgro's crew", () => {
   it("names the three crew rows as on file, and Nicco as separate", () => {
     expect(item).toMatch(/ALL ON FILE/);
     expect(item).toMatch(/Anthony Esgro \(Scro, blocks 11 and 28\), frank animal \(63 and 80\) and M & M \(70 and 77\)/);
+    expect(item).toMatch(/three MAP participant rows/);
     expect(item).toMatch(/Nicco Esgro is a SEPARATE participant/);
     expect(item).toMatch(/covers his own two blocks and nobody else's/);
   });
@@ -253,6 +254,9 @@ describe("sweep prompt: 8c, Esgro's crew", () => {
     expect(item).toMatch(/p_source_message_id 'crew:esgro' \(never a Gmail id/);
     expect(item).not.toMatch(/p_source_message_id null/);
     expect(item).toMatch(/amount_cents equal to what they still owe in total/);
+    // Money given to Billy counts as Mike's (Anthony, 2026-11-27).
+    expect(item).toMatch(/held_by "Mike Pungitore \(MAP\)"/);
+    expect(item).not.toMatch(/held_by "Billy Agnes"/);
     expect(item).toMatch(/Never stage one for a message dated before the last crew row was resolved/);
     const eleven = PROMPT.split("\n").find((l) => /^11\. /.test(l.trim())) ?? "";
     expect(eleven).toMatch(/8a, 8b and 8c still hold/);

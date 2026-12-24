@@ -4,7 +4,9 @@ For a person or a Claude session picking this pool up cold. It is a map, not
 the rulebook: `CLAUDE.md` is the rulebook and outranks everything here. Every
 figure below came from a SELECT on production or a trigger read-back on Mon
 Nov 23, 2026, between 10:16 and 10:30 PM ET, and is stale the moment someone
-presses a button. Read the live value before acting on any of them. No
+presses a button. Section 2's counts and owner table, section 9's owner notes
+and open items 5, 6 and 8 were re-read on Wed Dec 23, 2026, at 8:50 PM ET.
+Read the live value before acting on any of them. No
 address appears in this file, and none ever goes into the repo.
 
 Read in this order: `CLAUDE.md`, `docs/ROUTINES.md`, `docs/DISPATCH_PROMPT.md`,
@@ -28,23 +30,23 @@ Read in this order: `CLAUDE.md`, `docs/ROUTINES.md`, `docs/DISPATCH_PROMPT.md`,
   `https://ad-26-tnf.vercel.app`. Supabase project `bqisojzdwodwaznzwega`.
   Repo `anthonydellapia1117/TNF`, default branch `main`.
 
-## 2. State, as read on 2026-11-23 at 10:16 PM ET
+## 2. State, as re-read on 2026-12-23 at 8:50 PM ET
 
 | What | Value | Source |
 |---|---|---|
-| Blocks | 82 assigned, 18 reserved, 0 available, 100 in all | `blocks` |
-| Comped blocks | None since 2026-11-26 (Part S: Anthony's 3 and 23 went to Mark/Santos, paid) | `blocks.comped` |
-| Participants | 53 rows, 45 holding at least one block | `participants`, `blocks` |
-| Holders' own addresses | 33 distinct. 11 holding participants have no address and get no pool email | `participants` |
-| Payment rows | 55: 21 venmo, 30 cash, 4 correction | `payments` |
-| Payouts | 0 | `payouts` |
-| Games | 10, all `scheduled`, all date-confirmed, none drawn | `games` |
-| Digits check | `admin_verify_digits()`: no games listed, `all_ok` true | function |
-| `email_sends` | 326 rows, 0 unsent: recruit_broadcast 137, recruit 101, format_change 41, holder_checkin 36, answer 9, game_list 2 | `email_sends` |
-| Queue | 19 rows, 1 open: source `crew:esgro`, staged 2026-11-20 | `pending_actions` |
-| Prospects | 130 rows, 124 active | `prospects` |
-| Audit log | 776 rows, highest id 882 | `audit_log` |
-| Migrations | 43 files in the repo; production records 44 rows, the latest `20261124024520 game_day_automation`. The one-row difference was not reconciled on this date | `supabase_migrations.schema_migrations` |
+| Blocks | 94 assigned, 6 reserved (20, 47, 70, 72, 77, 82), 0 available, 100 in all | `blocks` |
+| Comped blocks | 58 and 78 only, Anthony's free entry since 2026-12-22 | `blocks.comped` |
+| Participants | 54 rows, 46 holding at least one block | `participants`, `blocks` |
+| Holders' own addresses | 36 distinct. 9 holding participants have no address and get no pool email | `participants` |
+| Payment rows | 63: 22 venmo, 36 cash, 5 correction | `payments` |
+| Payouts | 10: 8 paid, 2 owed | `payouts` |
+| Games | 10, all date-confirmed: G01 to G05 `final`, G06 to G10 `scheduled` and not drawn | `games` |
+| Digits check | `admin_verify_digits()`: 5 games listed, `all_ok` true | function |
+| `email_sends` | 598 rows, 0 unsent: recruit_broadcast 137, winners 116, gameday 113, recruit 101, format_change 41, holder_checkin 36, kickoff 35, answer 16, game_list 2, note 1 | `email_sends` |
+| Queue | 24 rows, 2 open: source `crew:esgro`, staged 2026-11-20, and a question about blocks 11 and 28, staged 2026-11-25 | `pending_actions` |
+| Prospects | 130 rows, 123 active | `prospects` |
+| Audit log | 914 rows, highest id 1024 | `audit_log` |
+| Migrations | 45 files in the repo; production records 46 rows, the latest `20261126184132 note_email`. The one-row difference was not reconciled on this date | `supabase_migrations.schema_migrations` |
 | Config | price 25000 cents, halftime 75000, final 150000 (regular and holiday the same), `claim_deadline` 2026-11-24, timezone America/New_York, `season_mode` false | `config` |
 
 Money in and money owed are admin-only and are not written here: read
@@ -54,9 +56,9 @@ Blocks by owner code (who collects), from `blocks` joined to `participants`:
 
 | Code | Owner | Address on file | Participants holding | Assigned | Reserved |
 |---|---|---|---|---|---|
-| AVD | Anthony DellaPia | yes | 20 | 36 | 6 |
-| RM | Ronnie Malandro | yes | 20 | 34 | 10 |
-| MAP | Michael Pungitore | yes, and one alt | 4 | 10 | 2 |
+| AVD | Anthony DellaPia | yes | 21 | 46 | 0 |
+| RM | Ronnie Malandro | yes | 17 | 36 | 0 |
+| MAP | Michael Pungitore | yes, and one alt | 7 | 10 | 6 |
 | JPOD | Julian Podagrosi | yes | 1 | 2 | 0 |
 | BG | Billy Guyon | yes | 0 | 0 | 0 |
 | EJD | Ernie DellaPia Jr. | yes | 0 | 0 | 0 |
@@ -65,7 +67,7 @@ Blocks by owner code (who collects), from `blocks` joined to `participants`:
 | TJA | TJ Auletto | yes | 0 | 0 | 0 |
 | DN | Dom Novelli | **no** | 0 | 0 | 0 |
 
-42 + 44 + 12 + 2 = 100 blocks. 20 + 20 + 4 + 1 = 45 holders.
+46 + 36 + 16 + 2 = 100 blocks. 21 + 17 + 7 + 1 = 46 holders.
 
 The schedule, from `games` (kickoff in ET):
 
@@ -137,7 +139,7 @@ the mornings after.
 has no payout behind it, which is what happens when a reserved (unpaid) block
 wins: it cannot name a payout that is not owed, and it never says a block is
 unpaid. The run stages one NEEDS ANTHONY row (`winners:<date>`) and sends
-nothing. With 18 of 100 blocks reserved and two winners a game, expect this.
+nothing. With 6 of 100 blocks reserved (2026-12-23) and two winners a game, it can happen.
 What Anthony does is his call; if he records the payment and re-enters that
 score at `/admin/score`, the next results fire sends it.
 
@@ -241,15 +243,16 @@ Each of these produced a rule. The rule is in `CLAUDE.md`; this is the index.
 
 ## 9. Identity rules, by code
 
-- **AVD** Anthony. One address on this pool. He holds no block since 2026-11-26: his comped 3 and 23 went to Mark/Santos (Part S).
+- **AVD** Anthony. One address on this pool. He holds 58 and 78, both comped, since
+  2026-12-22; his earlier 3 and 23 went to Mark/Santos (Part S).
   Money that reaches him moves the payer to AVD in the same transaction.
 - **RM** Ronnie Malandro and **MAP** Michael Pungitore are on Cc of the three
   day emails. MAP has an alt address; it is never addressed.
-- **RM's book holds Esgro's crew**: three participant rows (Anthony Esgro,
-  frank animal, M & M), 6 blocks, cash with Billy Agnes, who is a former
-  participant and not an owner. Nothing is recorded until Anthony's
-  `DECISION TNF:` email. frank animal and M & M share one contact and are
-  two people. Nicco Esgro is a separate, paid participant.
+- **MAP's book holds Esgro's crew** since 2026-11-27: three participant rows
+  (Anthony Esgro, frank animal, M & M), 6 blocks. Money given to Billy Agnes,
+  a former participant and not an owner, counts as Mike's. Anthony Esgro and
+  frank animal are recorded paid; M & M is not, and waits for Anthony. frank
+  animal and M & M share one contact and are two people. Nicco Esgro is a separate, paid participant.
 - **JPOD** Julian Podagrosi holds one participant's cash; that participant
   stays JPOD.
 - **DN** Dom Novelli has no address. Any broadcast To every owner refuses
@@ -296,11 +299,12 @@ Each of these produced a rule. The rule is in `CLAUDE.md`; this is the index.
    to `docs/DISPATCH_PROMPT.md`; not done, because Part O named the hours.
 4. **A session cannot read a fired run's report.** No tool here returns
    another session's transcript. The run record gives status and times only.
-5. **18 reserved blocks.** A reserved block that wins holds that date's
+5. **6 reserved blocks** (20, 47, 70, 72, 77, 82). A reserved block that wins holds that date's
    winners email (section 4).
-6. **11 holders have no address** and get none of the three day emails.
+6. **9 holders have no address** and get none of the three day emails.
 7. **DN has no address.**
-8. **The Esgro crew row** is the one open queue row.
+8. **Two open queue rows**, both about Esgro: the crew row, and his question
+   about blocks 11 and 28. Closing them is Anthony's.
 9. **The rehearsal harness** (a local Postgres under libfaketime, a
    pseudonymized copy of production, a driver for Tue to Sat and one for the
    dispatcher's hours) lives only in a session scratchpad and will be lost.
@@ -308,6 +312,6 @@ Each of these produced a rule. The rule is in `CLAUDE.md`; this is the index.
     the manual draw function), 44 (`supabase/seed.sql` carries real
     participant addresses, on main since before Part N), 37 (nine `tsc`
     errors in one test file), 35 (a correction that leaves some blocks paid).
-11. **Migration count.** Production records 44 migrations against 43 files.
+11. **Migration count.** Production records 46 migrations against 45 files.
 12. **TNF Results** stays paused. If a separate results routine is wanted
     again, see the last line of `docs/INCIDENTS.md`.
