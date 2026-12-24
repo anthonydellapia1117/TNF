@@ -39,7 +39,9 @@ Anthony's calls, not inferences. Do not relax one without him saying so.
   status followed the participant. No `blocks_requested` changed.
   - Anthony's comp was blocks 3 ("AAA") and 23 ("PAAA M"), both comped:
     his original free $500 block, two blocks at $250. **It ended 2026-11-26
-    (Part S): both went to Mark/Santos, paid. No block is comped now.** Ernie
+    (Part S): both went to Mark/Santos, paid.** Since 2026-12-22 his free
+    entry is **58 and 78**, both comped, board name "AAA", and no other block
+    is comped (*Decisions since Thanksgiving* below). Ernie
     Sr holds 12 and 25, both rendering "Philadelphia Poultry" (25 by its own
     name, 12 by his alias).
 - **Mark/Santos on 3 and 23 (Anthony, 2026-11-26 12:41 PM ET, Part S, his
@@ -64,25 +66,29 @@ Anthony's calls, not inferences. Do not relax one without him saying so.
   stages it to `/admin/queue` as NEEDS ANTHONY (`docs/SWEEP_PROMPT.md` 8b)
   and never releases a block, changes a count, stages a refund or sends T4
   for it.
-- **Esgro's crew (Anthony, 2026-11-20, Part M).** Three RM participant
-  rows, **all on file**: **Anthony Esgro** ("Scro", blocks 11 and 28),
+- **Esgro's crew (Anthony, 2026-11-20, Part M; owner and money updated
+  2026-11-27).** Three MAP participant rows, **all on file**: **Anthony Esgro** ("Scro", blocks 11 and 28),
   **frank animal** (63 and 80) and **M & M** (70 and 77). 6 blocks, $1,500
-  at $250. The cash is held by **Billy Agnes**, a former participant and not
-  an owner, for Anthony to collect. Until Anthony's `DECISION TNF:` email
-  records it, nothing is recorded and no block is promoted, whatever Esgro or
-  Billy writes.
+  at $250. They were RM's until 2026-11-27, when Anthony ruled that money
+  given to **Billy Agnes**, a former participant and not an owner, counts as
+  **Mike Pungitore's (MAP)**. Mike has the cash. Scro and frank animal were
+  recorded paid that day and their blocks are assigned. M & M was not: 70 and
+  77 were still reserved on 2026-12-23. Until Anthony's `DECISION TNF:` email
+  records M & M's money, nothing is recorded and no block is promoted,
+  whatever Esgro, Billy or Mike writes.
   - **Nicco Esgro is a separate participant** (blocks 15 and 24), paid $500
     by Venmo on 2026-08-21. That payment covers his own two blocks and
     nobody else's.
   - **The sweep reads any Esgro mail as about all three rows and keeps at
     most one open queue row for the crew's money** (`docs/SWEEP_PROMPT.md`
-    8c): "Esgro crew 1,500 with Billy Agnes - Anthony to collect; DECISION
-    email records it." The six per-message rows it staged from Oct 26 to Nov
+    8c). The row open since 2026-11-20 still reads "Esgro crew 1,500 with
+    Billy Agnes - Anthony to collect; DECISION email records it."; its amount
+    and holder are out of date, and closing it is Anthony's. The six per-message rows it staged from Oct 26 to Nov
     18 were dismissed as superseded by that one on 2026-11-20. A Venmo
     receipt, a fewer-blocks request or a release asked for by someone else is
     a different decision and gets its own row, as it would for anyone. The
     money is recorded by one `DECISION TNF:` payment per crew member, each
-    for that member's own balance ($500 each today; the grammar takes no
+    for that member's own balance (read it live; the grammar takes no
     combined amount, and one Venmo transaction id can sit on only one
     payment row). The crew row's source is the fixed key `crew:esgro`, so
     the database refuses a second open one. Once none of the three owes anything, crew mail goes
@@ -91,6 +97,20 @@ Anthony's calls, not inferences. Do not relax one without him saying so.
   - The sweep's "two of whom are not on file" was wrong: frank animal and
     M & M are on file. They share one contact address and are two people
     (Anthony, 2026-08-24).
+- **Decisions since Thanksgiving (Anthony, each on its own date).**
+  - **2026-11-27: money given to Billy Agnes counts as Mike Pungitore's
+    (MAP).** Billy is still not an owner and has no code.
+  - **2026-12-21: Anthony is not running a Super Bowl pool.**
+  - **2026-12-22, kept 2026-12-23: Anthony's free entry is blocks 58 and 78.**
+    He took them over from Tony Capelli. Tony came back the next day and got
+    47 and 82 instead ("I'm keeping mine this time"). Never move Anthony off
+    58 and 78 for Tony.
+  - **Mike (Michael) Capelli and Tony Capelli are two people; never merge
+    them.** Michael holds 18 and 43, Tony ("A. Capelli") holds 47 and 82.
+    Both are Mike Pungitore's to collect. Michael's row and his payment still
+    read RM on 2026-12-23; moving them waits for Anthony's yes.
+  - **Tuddy, T, Steve Tutti and Stephen Tomiselli are one person**, blocks
+    34 and 50, one RM row.
 - **Thanksgiving game-day automation (Anthony, 2026-11-23, Part N).**
   Digits are drawn and published per day by the morning run, scores come in
   from ESPN's public scoreboard through `admin_score_game`, and the kickoff,
@@ -711,7 +731,8 @@ it does not move blocks.
   assigned block `ledger_paid` when the participant's payment rows,
   corrections included, total at least the block price for every assigned block of theirs
   that is not comped, or when the block is comped: a comp is reconciled, basis
-  comp (Part F2; Anthony's comp, blocks 3 and 23 from Part K, ended 2026-11-26 in Part S, so no block is comped now). Any other assigned block
+  comp (Part F2; Anthony's comp is blocks 58 and 78 since 2026-12-22, and no
+  other block is comped). Any other assigned block
   renders "On file, payment not found - reply if that's wrong". Status alone
   never makes a block Paid. Every check-in closes with "If anything here is
   off, reply and I'll fix it."
