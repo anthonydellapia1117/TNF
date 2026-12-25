@@ -1,7 +1,8 @@
 -- Migration 41: the format email through the broadcast path (Anthony,
 -- 2026-11-10, Part L). To Anthony alone, Cc every other owner with an
 -- address, then every holder's own address minus To, the owners, owners' alts
--- and the blocklist (on Cc since migration 46, 2026-12-25; no Bcc). Not a holder's cc_email, no prospect, no participant without a
+-- and the blocklist (on Cc since migration 46, 2026-12-25; no Bcc). Each holder's cc_email too, since
+-- migration 47. No prospect, no participant without a
 -- block. The claim needs the approval and keeps it on its audit row.
 --
 -- Every expected number is computed from the tables directly, never through
@@ -9,8 +10,7 @@
 -- of agreeing with itself.
 --
 -- Mutation checks, each verified to raise: let a prospect into the holder set
--- (section 2); take holders' cc addresses too (2); let the guard accept a cc
--- address (5b); stop dropping owners' alts (2); put the owners on To instead of
+-- (section 2); drop holders' cc addresses (2); stop dropping owners' alts (2); put the owners on To instead of
 -- Cc (2); drop the approval requirement (3); drop the non-holder guard
 -- (5); hash the envelope without the holders (6); let a plan with a Bcc through
 -- (5c); count everyone on Cc against the range (5d); drop the format key from the
@@ -22,7 +22,7 @@ select set_config('request.jwt.claims', '{"email":"anthonydellapia@gmail.com"}',
 
 -- Fixtures. Owners as the live table on 2026-11-10: every code but DN has an
 -- address, MAP has an alt. Every seed holder released, so the holder set is:
---   h1, with a cc address (the cc is never on the envelope);
+--   h1, with a cc address (on Cc since migration 47);
 --   an owner's primary holding a block (RM): on Cc once, as an owner;
 --   an owner's alt holding a block (MAP's): out;
 --   Anthony's own holding: on To;
@@ -91,20 +91,19 @@ declare
   e_holders text[];
   e_cc text[];
 begin
-  select count(distinct lower(btrim(p.email))) into e_h
-    from participants p
-   where exists (select 1 from blocks b where b.participant_id = p.id) and p.email is not null;
-  e_holders := array['h1@tnf.test', 'h5@tnf.test'];
+  select count(distinct lower(btrim(a.x))) into e_h
+    from participants p, unnest(array[p.email, p.cc_email]) a(x)
+   where exists (select 1 from blocks b where b.participant_id = p.id) and a.x is not null;
+  e_holders := array['h1@tnf.test', 'h1cc@tnf.test', 'h5@tnf.test'];
   e_cc := array['bg@tnf.test', 'ejd@tnf.test', 'gd@tnf.test', 'jpod@tnf.test', 'map@tnf.test', 'nl@tnf.test', 'rm@tnf.test', 'tja@tnf.test'];
   if v is null then raise exception 'TEST FAILURE: no plan'; end if;
   if (v ->> 'p')::int is distinct from 0 or (v ->> 'o')::int is distinct from 0
-     or (v ->> 'h')::int is distinct from e_h or e_h <> 5
+     or (v ->> 'h')::int is distinct from e_h or e_h <> 6
      or (v ->> 't')::int is distinct from 2 or (v ->> 'x')::int is distinct from 1
-     or (v ->> 'holder_count')::int is distinct from 2 then
+     or (v ->> 'holder_count')::int is distinct from 3 then
     raise exception 'TEST FAILURE: arithmetic %', v;
   end if;
-  if array(select jsonb_array_elements_text(v -> 'cc_holders')) is distinct from e_holders
-     or (v -> 'cc') ? 'h1cc@tnf.test' then
+  if array(select jsonb_array_elements_text(v -> 'cc_holders')) is distinct from e_holders then
     raise exception 'TEST FAILURE: holders on Cc %', v -> 'cc_holders';
   end if;
   if v -> 'bcc' is distinct from '[]'::jsonb then
@@ -168,30 +167,7 @@ begin
     raise exception 'TEST FAILURE: a non-holder on Cc was claimed';
   exception when others then
     if sqlerrm like 'TEST FAILURE%' then raise; end if;
-    if sqlerrm not like '%not a holder%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
-  end;
-  raise exception 'restore the classifier';
-exception when others then
-  if sqlerrm like 'TEST FAILURE%' then raise; end if;
-  if sqlerrm <> 'restore the classifier' then raise; end if;
-end $$;
-
--- 5b. A holder's cc address forced onto Cc is refused too: the guard takes a
---     holder's own address only.
-do $$
-begin
-  execute $f$
-    create or replace function email_format_change_addresses()
-    returns table (address text, active_prospect boolean, holder boolean, on_to boolean, excluded text)
-    language sql stable set search_path = public, pg_temp
-    as $b$ select 'h1cc@tnf.test'::text, false, true, false, null::text $b$
-  $f$;
-  begin
-    perform admin_email_claim_broadcast('format_change_2026-11-10', repeat('b', 64), array['DN'], 1, 100, 'test', 'fixture approval');
-    raise exception 'TEST FAILURE: a holder''s cc address on the envelope was claimed';
-  exception when others then
-    if sqlerrm like 'TEST FAILURE%' then raise; end if;
-    if sqlerrm not like '%not a holder''s own%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
+    if sqlerrm not like '%is no holder''s email or cc_email%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
   end;
   raise exception 'restore the classifier';
 exception when others then
@@ -238,18 +214,18 @@ begin
     if sqlerrm not like '%blocked_address_hashes%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
   end;
   begin
-    perform admin_email_claim_broadcast('format_change_2026-11-10', repeat('d', 64), array['DN'], 3, 100, 'test', 'fixture approval');
+    perform admin_email_claim_broadcast('format_change_2026-11-10', repeat('d', 64), array['DN'], 4, 100, 'test', 'fixture approval');
     raise exception 'TEST FAILURE: claimed under the range';
   exception when others then
     if sqlerrm like 'TEST FAILURE%' then raise; end if;
-    if sqlerrm not like '%2 holders on Cc, outside 3 to 100%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
+    if sqlerrm not like '%3 holders on Cc, outside 4 to 100%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
   end;
   begin
-    perform admin_email_claim_broadcast('format_change_2026-11-10', repeat('d', 64), array['DN'], 0, 1, 'test', 'fixture approval');
+    perform admin_email_claim_broadcast('format_change_2026-11-10', repeat('d', 64), array['DN'], 0, 2, 'test', 'fixture approval');
     raise exception 'TEST FAILURE: claimed over the range';
   exception when others then
     if sqlerrm like 'TEST FAILURE%' then raise; end if;
-    if sqlerrm not like '%2 holders on Cc, outside 0 to 1%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
+    if sqlerrm not like '%3 holders on Cc, outside 0 to 2%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
   end;
   begin
     perform admin_email_claim_broadcast('format_change_2026-11-10', repeat('d', 64), array['DN', 'RM'], 1, 100, 'test', 'fixture approval');
@@ -263,7 +239,7 @@ begin
   end if;
 end $$;
 
--- 6. The claim: To 1, Cc 10 (8 owners, 2 holders), Bcc 0, every one ledgered once; the md5 is
+-- 6. The claim: To 1, Cc 11 (8 owners, 3 holder addresses), Bcc 0, every one ledgered once; the md5 is
 --    to | cc; the approval on the audit row; no address in any audit
 --    payload; a second claim refuses.
 do $$
@@ -273,10 +249,10 @@ declare
   r jsonb;
   e_md5 text;
 begin
-  r := admin_email_claim_broadcast('format_change_2026-11-10', sha, array[' dn '], 2, 2, 'test',
+  r := admin_email_claim_broadcast('format_change_2026-11-10', sha, array[' dn '], 3, 3, 'test',
                                    'Anthony approved this send at 12:38 PM ET in the TNF PM chat');
-  if (r ->> 'to')::int is distinct from 1 or (r ->> 'cc')::int is distinct from 10
-     or (r ->> 'holders')::int is distinct from 2 or (r ->> 'bcc')::int is distinct from 0 or (r ->> 'claimed')::int is distinct from 11 then
+  if (r ->> 'to')::int is distinct from 1 or (r ->> 'cc')::int is distinct from 11
+     or (r ->> 'holders')::int is distinct from 3 or (r ->> 'bcc')::int is distinct from 0 or (r ->> 'claimed')::int is distinct from 12 then
     raise exception 'TEST FAILURE: claim returned %', r;
   end if;
   select md5('avd-primary@tnf.test' || '|' ||
@@ -285,16 +261,16 @@ begin
   if r ->> 'envelope_md5' is distinct from e_md5 then
     raise exception 'TEST FAILURE: envelope md5 % expected %', r ->> 'envelope_md5', e_md5;
   end if;
-  if (select count(*) from email_sends where event_key = 'format_change_2026-11-10' and rendered_sha = sha and sent_at is null) <> 11
-     or (select count(distinct recipient) from email_sends where event_key = 'format_change_2026-11-10') <> 11
+  if (select count(*) from email_sends where event_key = 'format_change_2026-11-10' and rendered_sha = sha and sent_at is null) <> 12
+     or (select count(distinct recipient) from email_sends where event_key = 'format_change_2026-11-10') <> 12
      or exists (select 1 from email_sends where event_key = 'format_change_2026-11-10'
-                  and recipient in ('p1@tnf.test', 'np@tnf.test', 'map-alt@tnf.test', 'h1cc@tnf.test')) then
-    raise exception 'TEST FAILURE: the ledger is not exactly the eleven';
+                  and recipient in ('p1@tnf.test', 'np@tnf.test', 'map-alt@tnf.test')) then
+    raise exception 'TEST FAILURE: the ledger is not exactly the twelve';
   end if;
   if (select count(*) from audit_log where action = 'email_claim_broadcast' and target_id = 'format_change_2026-11-10'
         and after ->> 'approval' = 'Anthony approved this send at 12:38 PM ET in the TNF PM chat'
         and note = 'Anthony approved this send at 12:38 PM ET in the TNF PM chat'
-        and (after ->> 'cc')::int = 10 and (after ->> 'bcc')::int = 0 and after ->> 'claim_id' = r ->> 'claim_id') <> 1 then
+        and (after ->> 'cc')::int = 11 and (after ->> 'bcc')::int = 0 and after ->> 'claim_id' = r ->> 'claim_id') <> 1 then
     raise exception 'TEST FAILURE: the claim audit row does not carry the approval';
   end if;
   if coalesce(r ->> 'claim_id', '') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
@@ -317,7 +293,7 @@ begin
   end;
 end $$;
 
--- 7. Recording the one message: all eleven rows at once; refused for another id.
+-- 7. Recording the one message: all twelve rows at once; refused for another id.
 do $$
 declare
   r jsonb;
@@ -330,7 +306,7 @@ begin
     if sqlerrm not like '%no claim%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
   end;
   r := admin_email_record_sent_broadcast('format_change_2026-11-10', 'msg-format-1', repeat('c', 64), 'test');
-  if r ->> 'status' is distinct from 'recorded' or (r ->> 'rows')::int is distinct from 11 then
+  if r ->> 'status' is distinct from 'recorded' or (r ->> 'rows')::int is distinct from 12 then
     raise exception 'TEST FAILURE: record returned %', r;
   end if;
   if exists (select 1 from email_sends where event_key = 'format_change_2026-11-10'

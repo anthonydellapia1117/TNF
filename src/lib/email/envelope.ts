@@ -138,7 +138,7 @@ export const DAY_CC = ["RM", "MAP"] as const;
 
 /**
  * The game-day emails (kickoff, game day, winners; Part N): To Anthony alone,
- * Cc RM, then MAP, then the derived list (every holder's own address), sorted,
+ * Cc RM, then MAP, then the derived list (every holder's email and cc_email), sorted,
  * minus those three and every owner's alt (holders moved from Bcc to Cc on
  * 2026-12-25). No other owner is on it, unless he holds a block, and then he
  * is on Cc as a holder. DN having no address does not

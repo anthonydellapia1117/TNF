@@ -14,7 +14,7 @@ export interface BroadcastPlan {
   event_key: string;
   /** Active prospect addresses. */
   p: number;
-  /** Holder addresses: primary and cc for the recruit broadcast, each holder's own for the format email. */
+  /** Holder addresses: primary and cc for the recruit broadcast, the same for the format and game-day emails. */
   h: number;
   /** In both. */
   o: number;
@@ -28,7 +28,7 @@ export interface BroadcastPlan {
   to: string[];
   /** The owners on Cc: RM then MAP on a game-day email, every other owner on the format email. */
   cc_owners: string[];
-  /** Every holder's own address, sorted. */
+  /** Every holder's email and cc_email, sorted, each once. */
   cc_holders: string[];
   /** cc_owners, then cc_holders. */
   cc: string[];

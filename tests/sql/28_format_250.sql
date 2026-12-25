@@ -468,9 +468,9 @@ begin
   end if;
   if array(select recipient from admin_email_recipients('format_change_2026-11-10'))
        is distinct from array(select x from (select lower(btrim(email)) x from owners where nullif(btrim(email), '') is not null
-                                             union select 'fa@tnf.test' union select 'fm@tnf.test') y order by 1)
-     or not ('fm2@tnf.test' = any (array(select recipient from admin_email_recipients('game_day_g01'))))
-     or 'fm2@tnf.test' = any (array(select recipient from admin_email_recipients('format_change_2026-11-10'))) then
+                                             union select 'fa@tnf.test' union select 'fm@tnf.test'
+                                             union select 'fm2@tnf.test') y order by 1)
+     or not ('fm2@tnf.test' = any (array(select recipient from admin_email_recipients('game_day_g01')))) then
     raise exception '4a: format_change recipients are %', array(select recipient from admin_email_recipients('format_change_2026-11-10'));
   end if;
   begin

@@ -191,8 +191,8 @@ Break one of these and something is wrong, whatever a prompt says.
 6. `payments` is append-only. A correction is a new row.
 7. Every email is claimed in `email_sends` before it goes and recorded after.
    One send per event key. The exception is mail to Anthony alone.
-8. A day email goes To Anthony, Cc RM, MAP and the holders' own addresses. No Bcc (since 2026-12-25).
-   Never an owner's alt, never a holder's `cc_email`.
+8. A day email goes To Anthony, Cc RM, MAP and each holder's email and
+   `cc_email`. No Bcc (since 2026-12-25). Never an owner's alt.
 9. Nothing public shows an address, an amount owed, money in, or the comp
    flag. Anon reads only `v_public_*` and `v_pot`.
 10. No address in the repo. No service-role key anywhere.

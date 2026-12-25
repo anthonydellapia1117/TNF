@@ -608,8 +608,12 @@ it does not move blocks.
   Whoever used to be in Bcc is on Cc. Who gets each email did not change, and
   an owner's `alt_email` is still never used.
   - **Kickoff, game-day and winners emails:** To Anthony. Cc Ron, then Mike,
-    then every holder's own address, sorted, each address once. The 25 to 40
-    range counts the holders on Cc.
+    then every holder's email and `cc_email`, sorted together, each address
+    once. The 25 to 40 range counts them all; past 40, raise it to 50 in both
+    prompts (Anthony, 2026-12-25).
+  - **A `cc_email` is a send address since 2026-12-25 (migration 47).** Set one
+    only for someone Anthony wants on the pool emails. No holder had one that
+    day. A note still goes to the holder's own address, never a cc.
   - **The format email and the game-day pack** move the same way: their
     holders go on Cc after the owners.
   - **The recruit broadcast is off.** On Cc, prospects who are not in the pool
@@ -622,8 +626,8 @@ it does not move blocks.
     email there is and fails on any Bcc.
 - **Every broadcast email carries every owner in To**, except the format
   email (`format_change_<date>`, Part L), which Anthony addressed To himself
-  alone with every other owner and then each holder's own address on Cc
-  (never a holder's `cc_email`, which can be someone else), and the three
+  alone with every other owner and then each holder's email and `cc_email` on Cc,
+  and the three
   game-day emails (Part N, below), which go To Anthony, Cc RM, MAP and the
   holders (`ownersOnCcEnvelope` and `dayEnvelope` in
   `src/lib/email/envelope.ts`, migrations 41, 43 and 46). A broadcast is one
@@ -658,7 +662,7 @@ it does not move blocks.
     email (`winners_<date>`, once that day's games are final: per game, the
     halftime and final score, winning block, name and amount, the grid;
     nothing about payment status). **To Anthony, Cc RM, MAP and every
-    holder's own address** (on Cc, no Bcc, since 2026-12-25), no other owner:
+    holder's email and `cc_email`** (on Cc, no Bcc, since 2026-12-25), no other owner:
     an owner who holds a block gets it on Cc as a holder, and an owner's alt never. DN having no address
     does not touch these. The claim refuses a game-day email whose games are
     not drawn and published, and a winners email whose games are not scored
@@ -685,7 +689,7 @@ it does not move blocks.
     **The list includes every holder's email address and every holder who has
     an address sees all of them.** Anthony was told so and chose it, 2026-11-25
     6:52 PM. Recipients are unchanged (To Anthony, Cc RM, MAP and, since
-    2026-12-25, every holder's own address) and the Gmail API takes all 35 with the picture
+    2026-12-25, every holder's email and `cc_email`) and the Gmail API takes all 35 with the picture
     (verified 2026-11-25). **The repo is public: addresses live only in the
     `/tmp` file the routine writes, never in a repo file, a fixture, a log or
     a report.** The dry run prints the email with every address masked, and

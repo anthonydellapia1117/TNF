@@ -28,10 +28,10 @@ it. A merge to main is what changes the next fire. The pointer's text is in
   source `gameday:<date>` (step 6). A game that reaches
   kickoff with no digits can never be drawn; the line says it is Anthony's
   call.
-- **Recipients:** To Anthony, Cc RM, then MAP, then every holder's own address,
-  sorted. No Bcc, ever: everyone is visible (Anthony, 2026-12-25;
-  `dayEnvelope`, and migration 46 derives and re-checks it). 25 to 40 is the
-  range for the holders on Cc.
+- **Recipients:** To Anthony, Cc RM, then MAP, then every holder's email and
+  cc_email, sorted, each once. No Bcc, ever: everyone is visible (Anthony, 2026-12-25;
+  `dayEnvelope`, and migrations 46 and 47 derive and re-check it). 25 to 40 is the
+  range for the holder addresses on Cc.
 - **Every admin_* call carries the admin claim** in the same execute_sql call
   (CLAUDE.md, Code conventions).
 - **The TNF Draw Window routine is paused** (Part N); its checks are steps 2,
