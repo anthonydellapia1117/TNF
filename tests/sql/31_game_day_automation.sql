@@ -62,7 +62,7 @@ update games set date_confirmed = true, kickoff_at = (select earlier_today from 
 update games set date_confirmed = false, kickoff_at = (select later_today from t_when) + interval '3 minutes' where game_no = 5;
 
 -- Holders for the day emails: every seed holder released, then
---   h1 (with a cc, never on the envelope), GD's primary holding a block (Bcc,
+--   h1 (with a cc, on Cc since migration 47), GD's primary holding a block (Bcc,
 --   as a holder), MAP's alt holding a block (out), Anthony holding a block
 --   (To), RM's primary holding a block (on Cc, not twice).
 do $$
@@ -75,8 +75,8 @@ begin
     perform admin_release_block(r.block_number, 'fx');
   end loop;
   for r in select * from (values ('H1', 'h1@tnf.test', 'h1cc@tnf.test'), ('Owner GD', 'gd@tnf.test', null),
-                                 ('Alt Holder', 'map-alt@tnf.test', null), ('Anthony', 'avd-primary@tnf.test', null),
-                                 ('Owner RM', 'rm@tnf.test', null), ('H6', 'h6@tnf.test', null)) t(n, e, cc) loop
+                                 ('Alt Holder', 'map-alt@tnf.test', ' H1CC@tnf.test '), ('Anthony', 'avd-primary@tnf.test', null),
+                                 ('Owner RM', 'rm@tnf.test', null), ('H6', 'h6@tnf.test', 'map-alt@tnf.test')) t(n, e, cc) loop
     insert into participants (full_name, email, cc_email, owner_group, blocks_requested)
     values (r.n, r.e, r.cc, 'AVD', 1) returning id into v_p;
     select min(block_number) into v_open from blocks where status = 'available';
@@ -929,8 +929,8 @@ begin
   update games set status = 'void' where game_no in (4, 5);
 end $$;
 
--- 8. The day emails' plan: To Anthony, Cc RM, then MAP, then holders' own
---    addresses minus those, sorted, and no Bcc; GD as a holder; MAP's alt out; DN blank
+-- 8. The day emails' plan: To Anthony, Cc RM, then MAP, then each holder's
+--    email and cc_email minus those, sorted, once each (h1cc is on two rows), and no Bcc; GD as a holder; MAP's alt out; DN blank
 --    is no matter.
 do $$
 declare
@@ -940,17 +940,17 @@ begin
     raise exception 'TEST FAILURE: To %', v -> 'to';
   end if;
   if array(select jsonb_array_elements_text(v -> 'cc')) is distinct from
-     array['rm@tnf.test', 'map@tnf.test', 'gd@tnf.test', 'h1@tnf.test', 'h6@tnf.test'] then
+     array['rm@tnf.test', 'map@tnf.test', 'gd@tnf.test', 'h1@tnf.test', 'h1cc@tnf.test', 'h6@tnf.test'] then
     raise exception 'TEST FAILURE: Cc is not Ron, Mike, then the holders sorted: %', v -> 'cc';
   end if;
-  if array(select jsonb_array_elements_text(v -> 'cc_holders')) is distinct from array['gd@tnf.test', 'h1@tnf.test', 'h6@tnf.test'] then
+  if array(select jsonb_array_elements_text(v -> 'cc_holders')) is distinct from array['gd@tnf.test', 'h1@tnf.test', 'h1cc@tnf.test', 'h6@tnf.test'] then
     raise exception 'TEST FAILURE: holders on Cc %', v -> 'cc_holders';
   end if;
   if v -> 'bcc' is distinct from '[]'::jsonb then
     raise exception 'TEST FAILURE: the plan has a Bcc: %', v -> 'bcc';
   end if;
-  if (v ->> 'h')::int is distinct from 6 or (v ->> 't')::int is distinct from 2 or (v ->> 'x')::int is distinct from 1
-     or (v ->> 'holder_count')::int is distinct from 3 then
+  if (v ->> 'h')::int is distinct from 7 or (v ->> 't')::int is distinct from 2 or (v ->> 'x')::int is distinct from 1
+     or (v ->> 'holder_count')::int is distinct from 4 then
     raise exception 'TEST FAILURE: arithmetic %', v;
   end if;
 end $$;
@@ -989,7 +989,7 @@ begin
 end $$;
 
 -- 9. The claim: approval required, no override, refused until its content is
---    ready, To 1 Cc 5 (3 of them holders) Bcc 0 when it is, and once only.
+--    ready, To 1 Cc 6 (4 of them holders) Bcc 0 when it is, and once only.
 do $$
 declare
   k text := 'gameday_' || (select today from t_when);
@@ -1029,22 +1029,22 @@ begin
   if exists (select 1 from email_sends where event_key in (k, w)) then
     raise exception 'TEST FAILURE: a refused claim left rows';
   end if;
-  -- The range counts the holders on Cc (3), not everyone on Cc (5).
+  -- The range counts the holders on Cc (4), not everyone on Cc (6).
   begin
-    perform admin_email_claim_broadcast(k, sha, '{}', 4, 10, 'tnf-game-day', appr);
+    perform admin_email_claim_broadcast(k, sha, '{}', 5, 10, 'tnf-game-day', appr);
     raise exception 'TEST FAILURE: claimed with fewer holders than the range';
   exception when others then
     if sqlerrm like 'TEST FAILURE%' then raise; end if;
-    if sqlerrm not like '%3 holders on Cc, outside 4 to 10%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
+    if sqlerrm not like '%4 holders on Cc, outside 5 to 10%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
   end;
   if exists (select 1 from email_sends where event_key = k) then
     raise exception 'TEST FAILURE: an out-of-range claim left rows';
   end if;
-  c := admin_email_claim_broadcast(k, sha, '{}', 3, 3, 'tnf-game-day', appr);
-  if (c ->> 'to')::int is distinct from 1 or (c ->> 'cc')::int is distinct from 5 or (c ->> 'holders')::int is distinct from 3
+  c := admin_email_claim_broadcast(k, sha, '{}', 4, 4, 'tnf-game-day', appr);
+  if (c ->> 'to')::int is distinct from 1 or (c ->> 'cc')::int is distinct from 6 or (c ->> 'holders')::int is distinct from 4
      or (c ->> 'bcc')::int is distinct from 0
-     or c ->> 'envelope_md5' is distinct from md5('avd-primary@tnf.test|gd@tnf.test,h1@tnf.test,h6@tnf.test,map@tnf.test,rm@tnf.test')
-     or (c ->> 'claimed')::int is distinct from 6 then
+     or c ->> 'envelope_md5' is distinct from md5('avd-primary@tnf.test|gd@tnf.test,h1@tnf.test,h1cc@tnf.test,h6@tnf.test,map@tnf.test,rm@tnf.test')
+     or (c ->> 'claimed')::int is distinct from 7 then
     raise exception 'TEST FAILURE: claim %', c;
   end if;
   if not exists (select 1 from audit_log where action = 'email_claim_broadcast' and target_id = k and note = appr) then

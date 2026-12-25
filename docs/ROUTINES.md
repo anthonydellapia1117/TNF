@@ -332,8 +332,8 @@ time.** Anthony's rule of 2026-10-07: every broadcast email (one body, many
 recipients) carries every owner on To. Since 2026-12-25 no TNF email has a
 Bcc: the recipients are on Cc, where everyone can see them. The exceptions are in CLAUDE.md:
 the format email (Part L, To Anthony with every other owner on Cc) and the
-three day emails (Part N, To Anthony, Cc RM, MAP and every holder's own
-address, no owner left off). For the rest, `src/lib/email/envelope.ts`
+three day emails (Part N, To Anthony, Cc RM, MAP and every holder's email
+and cc_email, no owner left off). For the rest, `src/lib/email/envelope.ts`
 builds it: Anthony's address first, then each other owner's primary address
 (RM, MAP, JPOD, GD, EJD, NL, BG, TJA, DN), ten in all. An owner's
 `alt_email` is never addressed, on To or Cc, so an owner whose second
@@ -437,7 +437,7 @@ Read-only, run through the Supabase connector, for the game-day email only
 (Part R, Anthony, 2026-11-25). All 100 blocks, in block order: the name the
 board shows (`v_public_blocks.display_name`), the holder's real name
 (`participants.full_name`, shown only when it differs) and the holder's own
-email (never the `cc_email`, which can be another person's). The single value
+email (the `cc_email` gets the email on Cc but is not printed on the list). The single value
 goes to `/tmp/blocks.json` exactly as returned and is handed to the command
 with `--block-list`. It holds addresses: never in the report, never in the
 repo, never in a fixture (tests use fake `.test` addresses), and the dry run
