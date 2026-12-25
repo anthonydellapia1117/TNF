@@ -1,14 +1,18 @@
 // Who a message is addressed to. Two shapes, and only two.
 //
-// Broadcast (one body, many recipients in Bcc): To is Anthony and then every
+// No TNF email has a Bcc (Anthony, 2026-12-25): everyone who gets one is
+// visible on To or Cc. There is no bcc field to fill, and buildMime and the
+// Gmail transport both refuse one.
+//
+// Broadcast (one body, many recipients on Cc): To is Anthony and then every
 // other owner, one address each, read at send time from the admin-only owners
 // table (handed to the command as an export of that table, never from an
-// environment variable or a repo file). Bcc is the derived recipient list
+// environment variable or a repo file). Cc is the derived recipient list
 // minus every address already on To and every owner's alt address, so an
 // owner who also holds a block appears once, on To. Anthony's rule, 2026-10-07.
 //
 // Per-recipient (holder check-in, recruit, T1-T7 replies, the digest, status):
-// To is the one recipient. No owner is ever added, no Cc, no Bcc.
+// To is the one recipient. No owner is ever added, and no Cc.
 //
 // An owner's alt_email is never a recipient of either shape: an owner whose
 // second address is a prospect or a holder's still gets one copy, at his
@@ -22,8 +26,10 @@ export interface OwnerAddress {
 
 export interface Envelope {
   to: string[];
+  /** The owners on Cc, if any, then the holders, in the order the header is written. */
   cc: string[];
-  bcc: string[];
+  /** The holders among cc, sorted: what a broadcast's range counts. */
+  holders: string[];
 }
 
 /** To order: Anthony first, then the order Anthony named them on 2026-10-07, then TJA and DN (2026-10-08); any later code after, by code. */
@@ -31,7 +37,7 @@ export const OWNER_ORDER = ["AVD", "RM", "MAP", "JPOD", "GD", "EJD", "NL", "BG",
 
 const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 
-/** Every owner's alt address: never on To, never in Bcc. */
+/** Every owner's alt address: never on To, never on Cc. */
 export function neverAddressed(owners: OwnerAddress[]): Set<string> {
   return new Set(owners.map((o) => norm(o.alt_email)).filter(Boolean));
 }
@@ -91,6 +97,12 @@ export function broadcastTo(owners: OwnerAddress[], adminEmail: string, opts: Br
   return to;
 }
 
+/** The derived list, each address once, sorted, minus who is already on the envelope and every owner's alt. */
+function holdersOnCc(owners: OwnerAddress[], derived: string[], on: string[]): string[] {
+  const skip = new Set([...on, ...neverAddressed(owners)]);
+  return [...new Set(derived.map(norm))].filter((a) => a && !skip.has(a)).sort();
+}
+
 export function broadcastEnvelope(
   owners: OwnerAddress[],
   adminEmail: string,
@@ -98,18 +110,14 @@ export function broadcastEnvelope(
   opts: BroadcastOptions = {},
 ): Envelope {
   const to = broadcastTo(owners, adminEmail, opts);
-  const onTo = new Set(to);
-  const never = neverAddressed(owners);
-  const bcc = [...new Set(derived.map(norm))]
-    .filter((a) => a && !onTo.has(a) && !never.has(a))
-    .sort();
-  return { to, cc: [], bcc };
+  const holders = holdersOnCc(owners, derived, to);
+  return { to, cc: holders, holders };
 }
 
 /**
  * The format email (Anthony, 2026-11-10, Part L): To is Anthony alone, Cc is
- * every other owner's primary, in the To order above, and Bcc is the derived
- * list minus both and minus every owner's alt. The owners are checked exactly
+ * every other owner's primary, in the To order above, then the derived list
+ * minus both and minus every owner's alt. The owners are checked exactly
  * as broadcastTo checks them, the one-time override included.
  */
 export function ownersOnCcEnvelope(
@@ -121,22 +129,19 @@ export function ownersOnCcEnvelope(
   const all = broadcastTo(owners, adminEmail, opts);
   const admin = norm(adminEmail);
   if (all[0] !== admin) throw new Error("broadcast: Anthony is not first among the owners");
-  const onEnvelope = new Set(all);
-  const never = neverAddressed(owners);
-  const bcc = [...new Set(derived.map(norm))]
-    .filter((a) => a && !onEnvelope.has(a) && !never.has(a))
-    .sort();
-  return { to: [admin], cc: all.slice(1), bcc };
+  const holders = holdersOnCc(owners, derived, all);
+  return { to: [admin], cc: [...all.slice(1), ...holders], holders };
 }
 
-/** The two owners on Cc of the game-day emails (Anthony, 2026-11-23, Part N). */
+/** The two owners on Cc of the game-day emails, first and in this order (Anthony, 2026-11-23, Part N). */
 export const DAY_CC = ["RM", "MAP"] as const;
 
 /**
  * The game-day emails (kickoff, game day, winners; Part N): To Anthony alone,
- * Cc RM and MAP, Bcc the derived list (every holder's own address) minus those
- * three and every owner's alt. No other owner is on it, unless he holds a
- * block, and then he is in Bcc as a holder. DN having no address does not
+ * Cc RM, then MAP, then the derived list (every holder's own address), sorted,
+ * minus those three and every owner's alt (holders moved from Bcc to Cc on
+ * 2026-12-25). No other owner is on it, unless he holds a block, and then he
+ * is on Cc as a holder. DN having no address does not
  * matter here: DN is not on it.
  */
 export function dayEnvelope(owners: OwnerAddress[], adminEmail: string, derived: string[]): Envelope {
@@ -144,22 +149,21 @@ export function dayEnvelope(owners: OwnerAddress[], adminEmail: string, derived:
   if (!admin) throw new Error("game-day email: ADMIN_EMAIL is blank");
   const avd = owners.find((o) => o.code === "AVD");
   if (!avd || norm(avd.email) !== admin) throw new Error("game-day email: AVD's address on the owners table is not ADMIN_EMAIL");
-  const cc = DAY_CC.map((code) => {
+  const ccOwners = DAY_CC.map((code) => {
     const a = norm(owners.find((o) => o.code === code)?.email);
     if (!a) throw new Error(`game-day email: owner ${code} has no address on the owners table; it is Cc ${DAY_CC.join(" and ")}`);
     return a;
   });
   const never = neverAddressed(owners);
-  const on = [admin, ...cc];
+  const on = [admin, ...ccOwners];
   if (on.some((a) => never.has(a))) throw new Error("game-day email: an address on To or Cc is an owner's alt");
   if (new Set(on).size !== on.length) throw new Error("game-day email: two of Anthony, RM and MAP share an address");
-  const onEnvelope = new Set(on);
-  const bcc = [...new Set(derived.map(norm))].filter((a) => a && !onEnvelope.has(a) && !never.has(a)).sort();
-  return { to: [admin], cc, bcc };
+  const holders = holdersOnCc(owners, derived, on);
+  return { to: [admin], cc: [...ccOwners, ...holders], holders };
 }
 
 export function perRecipientEnvelope(recipient: string): Envelope {
   const r = norm(recipient);
   if (!r) throw new Error("per-recipient email with no recipient");
-  return { to: [r], cc: [], bcc: [] };
+  return { to: [r], cc: [], holders: [] };
 }

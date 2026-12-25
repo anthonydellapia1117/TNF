@@ -25,7 +25,7 @@
 //                             the digest, the status report, a sample
 //   --draft --batch f --owners o [--omit-owner CODE]
 //                             a broadcast as a Gmail draft: To Anthony and
-//                             every owner from the owners table export, Bcc
+//                             every owner from the owners table export, Cc
 //                             every batch item not already on To. A draft is
 //                             not a send and is never claimed: Anthony sends
 //                             it himself. --omit-owner is the same one-time
@@ -34,13 +34,15 @@
 //
 // A broadcast that goes out as one message (G4, Anthony 2026-10-13):
 //   --context f --sample      the rendered broadcast to ADMIN_EMAIL alone
-//   --context f --owners o --broadcast-plan p --min-bcc n --max-bcc n
+//   --context f --owners o --broadcast-plan p --min-holders n --max-holders n
 //     [--omit-owner CODE] --dry-run
-//                             prints the arithmetic (P + H - O - T - X = Bcc),
+//                             prints the arithmetic (P + H - O - T - X = holders),
 //                             the counts, the sha and the envelope md5, and
 //                             refuses if the plan and the envelope are not the
-//                             same people, Bcc is outside the range, or a Bcc
-//                             address is an owner's. p is the export of
+//                             same people, the holders on Cc are outside the
+//                             range, one of them is an owner's address, or
+//                             the plan carries a Bcc (no TNF email has one).
+//                             p is the export of
 //                             admin_email_broadcast_plan(key). --omit-owner is
 //                             the one-time override for an owner with no
 //                             address; the claim writes its audit row.
@@ -220,7 +222,7 @@ function intOpt(name: string): number {
 
 /**
  * A broadcast as one message: a sample to Anthony alone, or the real thing to
- * every owner with an address on To and the plan's Bcc, after the claim.
+ * every owner with an address on To or Cc and the plan's holders on Cc, after the claim.
  */
 /** Every address masked: the block list is the one body with addresses in it, and a log is not a place for them. */
 const redact = (s: string) => s.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "<email>");
@@ -328,7 +330,7 @@ async function broadcastSend(eventKey: string, ctx: EmailContext, args: EventArg
   if (flag("sample-draft")) {
     const mime = buildMime({ from: FROM, to: [ADMIN_EMAIL], email: r.email, headers: { "X-TNF-Event": `${eventKey}_sample` } });
     if (flag("dry-run")) {
-      console.log(JSON.stringify({ to: [ADMIN_EMAIL], cc: [], bcc: [], subject: r.email.subject, sha: r.sha, sample: true }, null, 2));
+      console.log(JSON.stringify({ to: [ADMIN_EMAIL], cc: [], bcc: 0, subject: r.email.subject, sha: r.sha, sample: true }, null, 2));
       console.log(r.email.text);
       return;
     }
@@ -355,8 +357,9 @@ async function broadcastSend(eventKey: string, ctx: EmailContext, args: EventArg
   const plan = readJson<BroadcastPlan>(opt("broadcast-plan") ?? die("--broadcast-plan, the export of admin_email_broadcast_plan, is required")).value;
   if (plan.event_key !== eventKey) die(`the plan is for ${plan.event_key}, not ${eventKey}`);
   const omit = opts("omit-owner");
-  const range = { min: intOpt("min-bcc"), max: intOpt("max-bcc") };
-  const envelope = envelopeFor(eventKey, { adminEmail: ADMIN_EMAIL, owners, derived: plan.bcc, omit });
+  if (opt("min-bcc") !== undefined || opt("max-bcc") !== undefined) die("--min-bcc and --max-bcc are gone: no TNF email uses Bcc. Use --min-holders and --max-holders");
+  const range = { min: intOpt("min-holders"), max: intOpt("max-holders") };
+  const envelope = envelopeFor(eventKey, { adminEmail: ADMIN_EMAIL, owners, derived: plan.cc_holders ?? [], omit });
   checkBroadcast(plan, envelope, owners, omit, range, { ownersAsHolders: familyOf(eventKey).day === true });
   const md5 = envelopeMd5(envelope);
   // Part R: the pictures are fetched in the dry run too, so a dry run proves
@@ -372,7 +375,7 @@ async function broadcastSend(eventKey: string, ctx: EmailContext, args: EventArg
   }
   console.log(JSON.stringify({
     event_key: eventKey, subject: r.email.subject, sha: r.sha,
-    arithmetic: planArithmetic(plan), to: envelope.to.length, cc: envelope.cc.length, bcc: envelope.bcc.length,
+    arithmetic: planArithmetic(plan), to: envelope.to.length, cc: envelope.cc.length, holders: envelope.holders.length, bcc: 0,
     omitted: omit.map((c) => c.trim().toUpperCase()), envelope_md5: md5,
     ...(r.spec.list ? { block_list_lines: r.spec.list.length, pictures: pictures.checks } : {}),
   }, null, 2));
@@ -397,14 +400,14 @@ async function broadcastSend(eventKey: string, ctx: EmailContext, args: EventArg
   const prior = await gmail.sentWithEvent(ADMIN_EMAIL, eventKey);
   if (prior) die(`${eventKey} already went out (Gmail message ${prior}); refusing a second copy`);
   const mime = buildMime({
-    from: FROM, to: envelope.to, cc: envelope.cc, bcc: envelope.bcc, email: r.email,
+    from: FROM, to: envelope.to, cc: envelope.cc, email: r.email,
     ...(pictures.inline.length ? { inline: pictures.inline } : {}),
     headers: { "X-TNF-Event": eventKey, "X-TNF-Claim": claim, "X-TNF-Envelope": md5 },
   });
   const sent = await gmail.send(mime);
   console.log(JSON.stringify({
     event_key: eventKey, message_id: sent.id, thread_id: sent.threadId, sha: r.sha,
-    to: envelope.to.length, cc: envelope.cc.length, bcc: envelope.bcc.length, envelope_md5: md5,
+    to: envelope.to.length, cc: envelope.cc.length, holders: envelope.holders.length, bcc: 0, envelope_md5: md5,
     ...(pictures.checks.length ? { pictures: pictures.checks.map((c) => `G${String(c.game).padStart(2, "0")} from ${c.source}`) } : {}),
   }));
 }
@@ -465,15 +468,15 @@ async function main() {
     return;
   }
 
-  // --draft: a broadcast, To Anthony and every owner, Bcc the batch minus To.
+  // --draft: a broadcast, To Anthony and every owner, Cc the batch minus To.
   if (flag("draft")) {
     if (!familyOf(eventKey).broadcast) die(`${eventKey} is per-recipient; --draft is for a broadcast`);
-    if (!batch) die("--draft needs --batch (the holders it Bccs)");
+    if (!batch) die("--draft needs --batch (the holders on its Cc)");
     const ownersPath = opt("owners") ?? die("--draft needs --owners, the owners table export");
     const ctx: EmailContext = { event_key: eventKey, recipient: ADMIN_EMAIL, common: batch.value.common };
     const r = renderOrDie(ctx, args);
     const owners = readJson<OwnerAddress[]>(ownersPath).value;
-    const { to, cc, bcc } = envelopeFor(eventKey, {
+    const { to, cc, holders } = envelopeFor(eventKey, {
       adminEmail: ADMIN_EMAIL,
       owners,
       derived: batch.value.items.map((i) => i.recipient),
@@ -485,15 +488,15 @@ async function main() {
       const mimeType = ext === "png" ? "image/png" : ext === "pdf" ? "application/pdf" : die(`--attach: ${basename(path)} is not png or pdf`);
       return { filename: `${base}.${ext}`, mimeType, content: readFileSync(path) };
     });
-    const mime = buildMime({ from: FROM, to, cc, bcc, email: r.email, attachments, headers: { "X-TNF-Event": eventKey } });
+    const mime = buildMime({ from: FROM, to, cc, email: r.email, attachments, headers: { "X-TNF-Event": eventKey } });
     if (flag("dry-run")) {
-      console.log(JSON.stringify({ subject: r.email.subject, to: to.length, cc: cc.length, bcc: bcc.length, omitted_owners: opts("omit-owner"), attachments: attachments.map((a) => a.filename), sha: r.sha }, null, 2));
+      console.log(JSON.stringify({ subject: r.email.subject, to: to.length, cc: cc.length, holders: holders.length, bcc: 0, omitted_owners: opts("omit-owner"), attachments: attachments.map((a) => a.filename), sha: r.sha }, null, 2));
       console.log(r.email.text);
       return;
     }
     const gmail = await Gmail.connect(gmailEnvFromProcess(ADMIN_EMAIL));
     const d = await gmail.createDraft(mime);
-    console.log(JSON.stringify({ draft_id: d.draftId, message_id: d.messageId, subject: r.email.subject, to: to.length, cc: cc.length, bcc: bcc.length, sha: r.sha }));
+    console.log(JSON.stringify({ draft_id: d.draftId, message_id: d.messageId, subject: r.email.subject, to: to.length, cc: cc.length, holders: holders.length, bcc: 0, sha: r.sha }));
     return;
   }
 

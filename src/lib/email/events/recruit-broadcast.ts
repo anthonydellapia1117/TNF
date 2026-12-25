@@ -1,8 +1,8 @@
 // G4: the recruit email to everyone, as one message (Anthony, 2026-10-13).
-// Event key: recruit_broadcast_YYYY-MM-DD. A broadcast: To is every owner with
-// an address, Anthony first; Bcc is every active prospect and every holder
-// address, minus To, minus anything excluded, derived by
-// admin_email_broadcast_plan at send time. "Everyone," then the recruit facts,
+// Event key: recruit_broadcast_YYYY-MM-DD. Off since 2026-12-25: it went to
+// every active prospect and every holder in Bcc, no TNF email has a Bcc any
+// more, and envelopeFor, admin_email_broadcast_plan and the claim refuse it.
+// It still renders as a sample to Anthony. "Everyone," then the recruit facts,
 // every game with its kickoff, then the bare URL. Names no holder.
 
 import type { EmailContext, EmailSpec } from "../types.ts";

@@ -11,7 +11,7 @@ address as **informational, never as a merge candidate**:
 
 - The admin Emails screen marks a shared address with a muted "shared ×N"
   chip — plain information, no warning styling, no merge suggestion.
-- A shared address goes into the copied BCC list once, not once per person.
+- A shared address goes into the copied address list once, not once per person.
 - Merging two participant rows requires the owner confirming they are the
   same person — a matching email alone never justifies it.
 

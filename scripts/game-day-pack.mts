@@ -3,7 +3,7 @@
 //   npm run game-day -- --game 1 --context ctx.json --participants p.json --owners o.json --upload --draft
 //
 // Renders /grid?g=N as a PNG and a one-page PDF, uploads both to the PUBLIC
-// storage bucket game-day (--upload), computes the To and Bcc lists, renders
+// storage bucket game-day (--upload), computes the To and Cc lists, renders
 // the email through src/lib/email (event game_day_g<NN>) and writes the
 // message next to a manifest. --draft puts it in Gmail Drafts through
 // src/lib/email/transport.ts. This command never sends mail and never writes
@@ -12,7 +12,7 @@
 // subject (attachmentBase), so the attachment and the subject always match.
 //
 // It is a broadcast, so To is Anthony and then every other owner, one address
-// each, from the owners table (Anthony's rule, 2026-10-07), and Bcc is every
+// each, from the owners table (Anthony's rule, 2026-10-07), and Cc is every
 // holder's email and cc_email from the participant export, minus anyone
 // already on To. Both are built by src/lib/email/envelope.ts.
 //
@@ -412,13 +412,13 @@ async function main() {
     content: new Uint8Array(readFileSync(f.path)),
   })));
 
-  const { to, bcc } = envelopeFor(eventKey, { adminEmail: ADMIN_EMAIL, owners, derived: pack.recipients.bcc, omit });
-  // distinct is the Bcc actually written; an owner who also holds a block is
+  const { to, cc } = envelopeFor(eventKey, { adminEmail: ADMIN_EMAIL, owners, derived: pack.recipients.holders, omit });
+  // distinct is the Cc actually written; an owner who also holds a block is
   // counted on the To line, not twice.
   const counts = {
     ...pack.recipients.counts,
-    distinct: bcc.length,
-    movedToTo: pack.recipients.bcc.length - bcc.length,
+    distinct: cc.length,
+    movedToTo: pack.recipients.holders.length - cc.length,
   };
 
   const manifest = {
@@ -442,7 +442,7 @@ async function main() {
     text: rendered.email.text,
     rendered_sha: rendered.sha,
     to,
-    bcc,
+    cc,
     omittedOwners: omit,
     noEmail: pack.recipients.noEmail,
     counts,
@@ -453,7 +453,7 @@ async function main() {
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
 
   const from = `Anthony DellaPia <${ADMIN_EMAIL}>`;
-  const mime = buildMime({ from, to, bcc, email: rendered.email, attachments, headers: { "X-TNF-Event": eventKey } });
+  const mime = buildMime({ from, to, cc, email: rendered.email, attachments, headers: { "X-TNF-Event": eventKey } });
   const emlPath = resolve(outDir, `${filenameBase}.eml`);
   writeFileSync(emlPath, mime);
   const draftResult = flag("draft")
@@ -466,11 +466,11 @@ async function main() {
   console.log(
     `holders ${c.holders}, blocks ${c.blocksHeld}, with email ${c.withEmail}, ` +
       `without ${c.withoutEmail}, cc addresses ${c.ccAddresses}, shared ${c.shared}, ` +
-      `distinct in bcc ${c.distinct}${c.movedToTo ? ` (${c.movedToTo} moved to To)` : ""}`,
+      `distinct on cc ${c.distinct}${c.movedToTo ? ` (${c.movedToTo} moved to To)` : ""}`,
   );
   console.log(
     `to: ${to.length} (Anthony and every owner, from the owners table` +
-      `${omit.length ? `; left off, no address: ${omit.join(", ")}` : ""}), bcc: ${bcc.length}`,
+      `${omit.length ? `; left off, no address: ${omit.join(", ")}` : ""}), cc: ${cc.length}, bcc: 0`,
   );
   if (pack.recipients.noEmail.length > 0) {
     console.log(

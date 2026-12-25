@@ -21,9 +21,8 @@ export interface MimeInline {
 export interface MimeMessage {
   from: string;
   to: string[];
-  /** Only the format email carries one (Anthony, 2026-11-10, Part L). */
+  /** Everyone on a broadcast besides To. There is no Bcc on any TNF email (Anthony, 2026-12-25). */
   cc?: string[];
-  bcc?: string[];
   email: RenderedEmail;
   attachments?: MimeAttachment[];
   /** Inline pictures: the HTML part becomes multipart/related with them. */
@@ -52,7 +51,7 @@ function header(name: string, value: string): string {
 }
 
 /**
- * An address list. Short, it is one line as always; long (a broadcast's Bcc),
+ * An address list. Short, it is one line as always; long (a broadcast's Cc),
  * it folds after each comma so no line nears RFC 5322's 998-character limit.
  */
 function addressHeader(name: string, addrs: string[]): string {
@@ -60,7 +59,22 @@ function addressHeader(name: string, addrs: string[]): string {
   return flat.length <= 900 ? flat : `${name}: ${addrs.join(",\r\n ")}`;
 }
 
+/**
+ * Refuses a message whose header block carries a Bcc. The one place every send
+ * and draft passes (Gmail.send and createDraft), so a Bcc cannot leave here
+ * however the message was built.
+ */
+export function assertNoBcc(raw: Buffer | string): void {
+  const s = raw.toString();
+  const end = s.search(/\r?\n\r?\n/);
+  if (/^(?:resent-)?bcc[ \t]*:/im.test(end < 0 ? s : s.slice(0, end))) {
+    throw new Error("refused: the message carries a Bcc; no TNF email uses Bcc (Anthony, 2026-12-25)");
+  }
+}
+
 export function buildMime(m: MimeMessage): Buffer {
+  // The scripts run with their types stripped, so the missing field is not enough.
+  if ("bcc" in m) throw new Error("mime: refused, a TNF email never has a Bcc (Anthony, 2026-12-25)");
   if (m.to.length === 0) throw new Error("mime: no To address");
   const seed = m.boundary ?? `tnf${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
   const alt = `alt-${seed}`;
@@ -71,7 +85,6 @@ export function buildMime(m: MimeMessage): Buffer {
     header("From", m.from),
     addressHeader("To", m.to),
     ...(m.cc?.length ? [addressHeader("Cc", m.cc)] : []),
-    ...(m.bcc?.length ? [addressHeader("Bcc", m.bcc)] : []),
     header("Subject", encodedWord(m.email.subject)),
     header("Date", date),
     ...(m.inReplyTo ? [header("In-Reply-To", m.inReplyTo)] : []),
@@ -141,5 +154,7 @@ export function buildMime(m: MimeMessage): Buffer {
         `--${mixed}--`,
         "",
       ];
-  return Buffer.from(lines.join("\r\n"), "utf8");
+  const raw = Buffer.from(lines.join("\r\n"), "utf8");
+  assertNoBcc(raw);
+  return raw;
 }

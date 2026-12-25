@@ -164,7 +164,7 @@ describe("samples", () => {
   });
 });
 
-describe("the game-day envelope: To Anthony, Cc RM and MAP, Bcc holders", () => {
+describe("the game-day envelope: To Anthony, Cc RM, MAP and the holders", () => {
   const owners: OwnerAddress[] = [
     { code: "AVD", email: "avd@tnf.test", alt_email: null },
     { code: "RM", email: "rm@tnf.test", alt_email: null },
@@ -174,12 +174,12 @@ describe("the game-day envelope: To Anthony, Cc RM and MAP, Bcc holders", () => 
   ];
   const derived = ["h1@tnf.test", "H2@tnf.test", "avd@tnf.test", "rm@tnf.test", "map-alt@tnf.test", "gd@tnf.test", "h1@tnf.test"];
 
-  it("puts Anthony alone on To and RM and MAP on Cc; DN having no address does not matter", () => {
+  it("puts Anthony alone on To, then RM, MAP and the sorted holders on Cc; DN having no address does not matter", () => {
     const e = dayEnvelope(owners, "avd@tnf.test", derived);
     expect(e.to).toEqual(["avd@tnf.test"]);
-    expect(e.cc).toEqual(["rm@tnf.test", "map@tnf.test"]);
-    // An owner who holds a block (GD) is in Bcc as a holder; an alt never is.
-    expect(e.bcc).toEqual(["gd@tnf.test", "h1@tnf.test", "h2@tnf.test"]);
+    // An owner who holds a block (GD) is on Cc as a holder; an alt never is.
+    expect(e.cc).toEqual(["rm@tnf.test", "map@tnf.test", "gd@tnf.test", "h1@tnf.test", "h2@tnf.test"]);
+    expect(e.holders).toEqual(["gd@tnf.test", "h1@tnf.test", "h2@tnf.test"]);
   });
 
   it("is what envelopeFor builds for all three keys, and it takes no override", () => {
@@ -194,15 +194,15 @@ describe("the game-day envelope: To Anthony, Cc RM and MAP, Bcc holders", () => 
     expect(() => dayEnvelope(owners, "someone@tnf.test", derived)).toThrow(/not ADMIN_EMAIL/);
   });
 
-  it("lets the Bcc check carry an owner who holds a block, never an alt", () => {
+  it("lets the holder check carry an owner who holds a block, never an alt", () => {
     const e = dayEnvelope(owners, "avd@tnf.test", derived);
-    const plan: BroadcastPlan = { event_key: "gameday_2026-11-25", p: 0, h: 5, o: 0, t: 2, x: 0, bcc_count: 3,
-      to: e.to, cc: e.cc, bcc: e.bcc, omitted_owners: [] };
+    const plan: BroadcastPlan = { event_key: "gameday_2026-11-25", p: 0, h: 5, o: 0, t: 2, x: 0, holder_count: 3,
+      to: e.to, cc_owners: ["rm@tnf.test", "map@tnf.test"], cc_holders: e.holders, cc: e.cc, bcc: [], omitted_owners: [] };
     plan.h = 5; plan.t = 2;
     expect(() => checkBroadcast(plan, e, owners, [], { min: 1, max: 10 }, { ownersAsHolders: true })).not.toThrow();
-    expect(() => checkBroadcast(plan, e, owners, [], { min: 1, max: 10 })).toThrow(/owner address in Bcc/);
-    const withAlt = { ...e, bcc: [...e.bcc, "map-alt@tnf.test"] };
-    expect(() => checkBroadcast({ ...plan, bcc: withAlt.bcc, bcc_count: 4, h: 6 }, withAlt, owners, [], { min: 1, max: 10 }, { ownersAsHolders: true })).toThrow(/owner address in Bcc/);
+    expect(() => checkBroadcast(plan, e, owners, [], { min: 1, max: 10 })).toThrow(/owner address among the holders/);
+    const withAlt = { ...e, cc: [...e.cc, "map-alt@tnf.test"], holders: [...e.holders, "map-alt@tnf.test"] };
+    expect(() => checkBroadcast({ ...plan, cc: withAlt.cc, cc_holders: withAlt.holders, holder_count: 4, h: 6 }, withAlt, owners, [], { min: 1, max: 10 }, { ownersAsHolders: true })).toThrow(/owner address among the holders/);
   });
 });
 

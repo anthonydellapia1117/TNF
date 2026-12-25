@@ -139,7 +139,7 @@ begin
              except select recipient from admin_email_recipients('game_day_g01'))
      or exists (select recipient from admin_email_recipients('game_day_g01')
                 except select recipient from admin_email_recipients('holder_checkin_t')) then
-    raise exception 'TEST FAILURE: the game-day Bcc set is not the holder set';
+    raise exception 'TEST FAILURE: the game-day holder set on Cc is not the holder set';
   end if;
 
   begin

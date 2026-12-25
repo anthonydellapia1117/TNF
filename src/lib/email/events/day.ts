@@ -1,5 +1,5 @@
 // The three game-day emails (Anthony, approved 2026-11-23 2:53 PM ET in the TNF
-// PM chat, Part N). Broadcasts: To Anthony, Cc RM and MAP, Bcc every holder's
+// PM chat, Part N). Broadcasts: To Anthony, Cc RM, MAP and every holder's
 // own address (dayEnvelope). Every value comes from the database at render
 // time; nothing here is a number or a name.
 //

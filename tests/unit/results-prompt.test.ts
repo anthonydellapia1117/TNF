@@ -83,7 +83,8 @@ describe("results prompt", () => {
 
   it("sends the winners email through the same ledgered path", () => {
     expect(line("4a.")).toMatch(/--dry-run/);
-    expect(line("4a.")).toMatch(/to must be 1 and cc must be 2/);
+    expect(line("4a.")).toMatch(/--min-holders 25 --max-holders 40/);
+    expect(line("4a.")).toMatch(/to must be 1, cc must be holders plus 2, and bcc must be 0/);
     expect(line("4b.")).toMatch(/admin_email_claim_broadcast\('K', '<sha>', '\{\}', 25, 40, 'tnf-results'/);
     expect(line("4c.")).toMatch(/--send-broadcast --claim <claim_id> --expect-sha <sha> --expect-envelope <envelope_md5>/);
     expect(line("4d.")).toMatch(/admin_email_record_sent_broadcast\('K'/);

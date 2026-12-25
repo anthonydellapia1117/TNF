@@ -49,7 +49,8 @@ describe("a broadcast", () => {
   it("carries exactly the ten owner addresses on To, Anthony first, TJA then DN last", () => {
     expect(env.to).toEqual(TEN);
     expect(env.to).toHaveLength(10);
-    expect(env.cc).toEqual([]);
+    expect(env.cc).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
+    expect(env.holders).toEqual(env.cc);
   });
 
   it("puts an owner who also holds a block on To only, once", () => {
@@ -57,41 +58,41 @@ describe("a broadcast", () => {
       adminEmail: ADMIN, owners: OWNERS, derived: [...HOLDERS, "RM@tnf.test", "avd-primary@tnf.test"],
     });
     expect(e.to.filter((a) => a === "rm@tnf.test")).toHaveLength(1);
-    expect(e.bcc).not.toContain("rm@tnf.test");
-    expect(e.bcc).not.toContain("avd-primary@tnf.test");
-    expect(e.bcc).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
+    expect(e.cc).not.toContain("rm@tnf.test");
+    expect(e.cc).not.toContain("avd-primary@tnf.test");
+    expect(e.cc).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
   });
 
-  it("never carries an owner's alt address, on To or in Bcc", () => {
+  it("never carries an owner's alt address, on To or Cc", () => {
     const e = envelopeFor("game_day_g01", { adminEmail: ADMIN, owners: OWNERS, derived: [...HOLDERS, ALT, " AVD-ALT@tnf.test"] });
-    expect([...e.to, ...e.cc, ...e.bcc]).not.toContain(ALT);
+    expect([...e.to, ...e.cc]).not.toContain(ALT);
   });
 
   // Anthony, 2026-10-14: MAP's second address was an active prospect, so the
-  // recruit broadcast reached him twice. Every owner's alt is out of Bcc.
+  // recruit broadcast reached him twice. Every owner's alt is off the envelope.
   it("gives an owner whose second address is a prospect one copy, at his primary", () => {
-    for (const key of ["game_day_g01", "recruit_broadcast_2026-10-14", "format_change_2026-11-10"]) {
+    for (const key of ["game_day_g01", "format_change_2026-11-10"]) {
       const e = envelopeFor(key, { adminEmail: ADMIN, owners: OWNERS, derived: [...HOLDERS, " Map-Alt@tnf.test", MAP_ALT] });
       expect([...e.to, ...e.cc].filter((a) => a === "map@tnf.test")).toHaveLength(1);
-      expect([...e.to, ...e.cc, ...e.bcc]).not.toContain(MAP_ALT);
-      expect(e.bcc).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
+      expect([...e.to, ...e.cc]).not.toContain(MAP_ALT);
+      expect(e.holders).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
     }
   });
 
   // Part L (Anthony, 2026-11-10): the format email is To Anthony alone, Cc
-  // every other owner with an address, Bcc the holders minus all of them.
+  // every other owner with an address, then the holders minus all of them.
   it("puts the format email To Anthony, every other owner on Cc in To order, nobody twice", () => {
     const e = envelopeFor("format_change_2026-11-10", {
       adminEmail: ADMIN, owners: OWNERS, derived: [...HOLDERS, "RM@tnf.test", "avd-primary@tnf.test", ALT],
     });
     expect(e.to).toEqual(["avd-primary@tnf.test"]);
-    expect(e.cc).toEqual(TEN.slice(1));
-    expect(e.bcc).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
+    expect(e.cc).toEqual([...TEN.slice(1), "holder1@tnf.test", "holder2@tnf.test"]);
+    expect(e.holders).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
     const noDn = OWNERS.map((o) => (o.code === "DN" ? { ...o, email: null } : o));
     expect(() => envelopeFor("format_change_2026-11-10", { adminEmail: ADMIN, owners: noDn, derived: HOLDERS })).toThrow(/DN has no address/);
     const omitted = envelopeFor("format_change_2026-11-10", { adminEmail: ADMIN, owners: noDn, derived: HOLDERS, omit: ["DN"] });
-    expect(omitted.cc).toEqual(TEN.slice(1, 9));
-    expect(omitted.cc).toHaveLength(8);
+    expect(omitted.cc).toEqual([...TEN.slice(1, 9), "holder1@tnf.test", "holder2@tnf.test"]);
+    expect(omitted.cc).toHaveLength(10);
     expect(omitted.to).toEqual(["avd-primary@tnf.test"]);
   });
 
@@ -156,13 +157,13 @@ describe("a one-time override naming an owner with no address", () => {
     expect(() => broadcastTo(OWNERS.map((o) => (o.code === "AVD" ? { ...o, email: null } : o)), ADMIN, { omit: ["AVD"] })).toThrow(/AVD/);
   });
 
-  it("carries through the envelope: nine on To, the rest in Bcc minus To", () => {
-    const e = envelopeFor("recruit_broadcast_2026-10-07", {
+  it("carries through the envelope: nine on To, the rest on Cc minus To", () => {
+    const e = envelopeFor("game_day_g01", {
       adminEmail: ADMIN, owners: dnMissing, derived: [...HOLDERS, "rm@tnf.test"], omit: ["DN"],
     });
     expect(e.to).toEqual(NINE);
-    expect(e.bcc).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
-    expect(() => envelopeFor("recruit_broadcast_2026-10-07", { adminEmail: ADMIN, owners: dnMissing, derived: HOLDERS }))
+    expect(e.cc).toEqual(["holder1@tnf.test", "holder2@tnf.test"]);
+    expect(() => envelopeFor("game_day_g01", { adminEmail: ADMIN, owners: dnMissing, derived: HOLDERS }))
       .toThrow(/owner DN has no address/);
   });
 
@@ -183,9 +184,9 @@ describe("a per-recipient email", () => {
   for (const f of perRecipient) {
     it(`${f.name} carries its one recipient and no owner, even when owners are passed`, () => {
       const e = envelopeFor(SAMPLE_KEY[f.name], { adminEmail: ADMIN, recipient: "Holder1@tnf.test", owners: OWNERS, derived: HOLDERS });
-      expect(e).toEqual({ to: ["holder1@tnf.test"], cc: [], bcc: [] });
+      expect(e).toEqual({ to: ["holder1@tnf.test"], cc: [], holders: [] });
       const owners = new Set([...TEN, ALT, MAP_ALT]);
-      expect([...e.to, ...e.cc, ...e.bcc].some((a) => owners.has(a))).toBe(false);
+      expect([...e.to, ...e.cc].some((a) => owners.has(a))).toBe(false);
     });
   }
 });
