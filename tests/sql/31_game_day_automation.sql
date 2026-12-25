@@ -2,7 +2,7 @@
 -- Draw per day with fresh randomness and publish at once; a drawn game is
 -- never redrawn; the digits hash rides on every draw row and is re-checked;
 -- the lock refuses every change but Anthony's audited override; the three
--- game-day emails are To Anthony, Cc RM and MAP, Bcc holders, and refuse to
+-- game-day emails are To Anthony, Cc RM, MAP and the holders (no Bcc, migration 46), and refuse to
 -- go when their content is not ready.
 --
 -- Kickoffs are placed relative to this transaction's now(): "later today" is
@@ -929,8 +929,8 @@ begin
   update games set status = 'void' where game_no in (4, 5);
 end $$;
 
--- 8. The day emails' plan: To Anthony, Cc RM and MAP, Bcc holders' own
---    addresses minus those; GD as a holder in Bcc; MAP's alt out; DN blank
+-- 8. The day emails' plan: To Anthony, Cc RM, then MAP, then holders' own
+--    addresses minus those, sorted, and no Bcc; GD as a holder; MAP's alt out; DN blank
 --    is no matter.
 do $$
 declare
@@ -939,15 +939,19 @@ begin
   if array(select jsonb_array_elements_text(v -> 'to')) is distinct from array['avd-primary@tnf.test'] then
     raise exception 'TEST FAILURE: To %', v -> 'to';
   end if;
-  if array(select jsonb_array_elements_text(v -> 'cc')) is distinct from array['map@tnf.test', 'rm@tnf.test'] then
-    raise exception 'TEST FAILURE: Cc %', v -> 'cc';
+  if array(select jsonb_array_elements_text(v -> 'cc')) is distinct from
+     array['rm@tnf.test', 'map@tnf.test', 'gd@tnf.test', 'h1@tnf.test', 'h6@tnf.test'] then
+    raise exception 'TEST FAILURE: Cc is not Ron, Mike, then the holders sorted: %', v -> 'cc';
   end if;
-  if array(select jsonb_array_elements_text(v -> 'bcc')) is distinct from array['gd@tnf.test', 'h1@tnf.test', 'h6@tnf.test'] then
-    raise exception 'TEST FAILURE: Bcc %', v -> 'bcc';
+  if array(select jsonb_array_elements_text(v -> 'cc_holders')) is distinct from array['gd@tnf.test', 'h1@tnf.test', 'h6@tnf.test'] then
+    raise exception 'TEST FAILURE: holders on Cc %', v -> 'cc_holders';
+  end if;
+  if v -> 'bcc' is distinct from '[]'::jsonb then
+    raise exception 'TEST FAILURE: the plan has a Bcc: %', v -> 'bcc';
   end if;
   if (v ->> 'h')::int is distinct from 6 or (v ->> 't')::int is distinct from 2 or (v ->> 'x')::int is distinct from 1
-     or (v ->> 'bcc_count')::int is distinct from 3 then
-    raise exception 'TEST FAILURE: arithmetic %', v - 'bcc' - 'cc' - 'to';
+     or (v ->> 'holder_count')::int is distinct from 3 then
+    raise exception 'TEST FAILURE: arithmetic %', v;
   end if;
 end $$;
 
@@ -985,7 +989,7 @@ begin
 end $$;
 
 -- 9. The claim: approval required, no override, refused until its content is
---    ready, To 1 Cc 2 Bcc 3 when it is, and once only.
+--    ready, To 1 Cc 5 (3 of them holders) Bcc 0 when it is, and once only.
 do $$
 declare
   k text := 'gameday_' || (select today from t_when);
@@ -1025,8 +1029,21 @@ begin
   if exists (select 1 from email_sends where event_key in (k, w)) then
     raise exception 'TEST FAILURE: a refused claim left rows';
   end if;
+  -- The range counts the holders on Cc (3), not everyone on Cc (5).
+  begin
+    perform admin_email_claim_broadcast(k, sha, '{}', 4, 10, 'tnf-game-day', appr);
+    raise exception 'TEST FAILURE: claimed with fewer holders than the range';
+  exception when others then
+    if sqlerrm like 'TEST FAILURE%' then raise; end if;
+    if sqlerrm not like '%3 holders on Cc, outside 4 to 10%' then raise exception 'TEST FAILURE: wrong refusal: %', sqlerrm; end if;
+  end;
+  if exists (select 1 from email_sends where event_key = k) then
+    raise exception 'TEST FAILURE: an out-of-range claim left rows';
+  end if;
   c := admin_email_claim_broadcast(k, sha, '{}', 3, 3, 'tnf-game-day', appr);
-  if (c ->> 'to')::int is distinct from 1 or (c ->> 'cc')::int is distinct from 2 or (c ->> 'bcc')::int is distinct from 3
+  if (c ->> 'to')::int is distinct from 1 or (c ->> 'cc')::int is distinct from 5 or (c ->> 'holders')::int is distinct from 3
+     or (c ->> 'bcc')::int is distinct from 0
+     or c ->> 'envelope_md5' is distinct from md5('avd-primary@tnf.test|gd@tnf.test,h1@tnf.test,h6@tnf.test,map@tnf.test,rm@tnf.test')
      or (c ->> 'claimed')::int is distinct from 6 then
     raise exception 'TEST FAILURE: claim %', c;
   end if;

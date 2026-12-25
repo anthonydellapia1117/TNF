@@ -7,7 +7,7 @@
 // What it decides: the storage object names and public URLs, and the
 // holders' addresses. What it never does: write a subject, a body or a
 // message, or decide the To line. The To line (Anthony and every owner, from
-// the owners table) and the Bcc (holders minus anyone on To) are built by
+// the owners table) and the Cc (holders minus anyone on To) are built by
 // src/lib/email/envelope.ts, as for every broadcast. Since
 // 2026-10-07 the words, the layout and the MIME live in src/lib/email (event
 // game_day_g<NN>), and the draft is written through src/lib/email/transport.ts;
@@ -40,7 +40,7 @@ export interface PackParticipant {
 
 export interface PackRecipients {
   /** Distinct addresses, first-seen casing kept, ordered case-insensitively. */
-  bcc: string[];
+  holders: string[];
   /** Holders with neither an email nor a cc_email. Names and blocks only. */
   noEmail: { name: string; blocks: number[] }[];
   counts: {
@@ -107,7 +107,7 @@ function clean(v: string | null | undefined): string | null {
 /**
  * Every holder's email plus their cc_email, each address once. A shared
  * address (two participants, one inbox) goes in once, not once per person,
- * the same rule /admin/emails applies to its BCC list.
+ * the same rule /admin/emails applies to its address list.
  */
 export function packRecipients(participants: PackParticipant[]): PackRecipients {
   const seen = new Map<string, string>();
@@ -134,12 +134,12 @@ export function packRecipients(participants: PackParticipant[]): PackRecipients 
     }
   }
 
-  const bcc = [...seen.entries()]
+  const holders = [...seen.entries()]
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([, original]) => original);
 
   return {
-    bcc,
+    holders,
     noEmail,
     counts: {
       holders: participants.length,
@@ -148,7 +148,7 @@ export function packRecipients(participants: PackParticipant[]): PackRecipients 
       withoutEmail: participants.length - withEmail,
       ccAddresses,
       shared,
-      distinct: bcc.length,
+      distinct: holders.length,
     },
   };
 }

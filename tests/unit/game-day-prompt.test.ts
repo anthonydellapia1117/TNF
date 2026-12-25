@@ -94,7 +94,8 @@ describe("game day prompt", () => {
     expect(line("5a.")).toMatch(/If sent is above 0: K went out already/);
     expect(line("5a.")).toMatch(/do not claim or send again/);
     expect(line("5c.")).toMatch(/--dry-run/);
-    expect(line("5c.")).toMatch(/to must be 1 and cc must be 2/);
+    expect(line("5c.")).toMatch(/--min-holders 25 --max-holders 40/);
+    expect(line("5c.")).toMatch(/to must be 1, cc must be holders plus 2, and bcc must be 0/);
     expect(line("5d.")).toContain("<the approval string in 0d, or in 0e when --block-list is used>");
     expect(line("5e.")).toMatch(/--send-broadcast --claim <claim_id> --expect-sha <sha> --expect-envelope <envelope_md5>/);
     expect(line("5f.")).toMatch(/select admin_email_record_sent_broadcast\('K'/);
@@ -275,10 +276,11 @@ describe("game day prompt", () => {
   });
 
   // Round one fixed both of these and nothing guarded them.
-  it("CLAUDE.md carries the Part N season bullet and names the game-day emails as the other pool emails with a Cc", () => {
+  it("CLAUDE.md carries the Part N season bullet and says the game-day emails put the holders on Cc, never Bcc", () => {
     expect(CLAUDE_MD).toContain("- **Thanksgiving game-day automation (Anthony, 2026-11-23, Part N).**");
     expect(flat(CLAUDE_MD)).toContain(
-      "and the three game-day emails (Part N, below), which go To Anthony, Cc RM and MAP. Those four are the pool emails with a Cc",
+      "and the three game-day emails (Part N, below), which go To Anthony, Cc RM, MAP and the holders",
     );
+    expect(CLAUDE_MD).toContain("- **No Bcc on any TNF email (Anthony, 2026-12-25). Everyone is visible.**");
   });
 });

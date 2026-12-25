@@ -28,13 +28,18 @@ interface Family {
   match: RegExp;
   /** Group 1 of match is a YYYY-MM-DD that must equal common.as_of_et. */
   dated: boolean;
-  /** One body to many in Bcc, with every owner on To. Everything else is per-recipient. */
+  /** One body to many on Cc, with every owner on To. Everything else is per-recipient. */
   broadcast: boolean;
   /** A broadcast whose owners go on Cc, To Anthony alone (the format email, Part L). */
   ownersOnCc?: boolean;
   /**
-   * The game-day emails (Part N): To Anthony, Cc RM and MAP, Bcc holders. An
-   * owner who holds a block is in Bcc as a holder. The key's date is the game
+   * Set, the family can be rendered and sampled to Anthony but has no
+   * envelope, so it cannot be sent or drafted to anyone else.
+   */
+  off?: string;
+  /**
+   * The game-day emails (Part N): To Anthony, Cc RM, MAP and holders. An
+   * owner who holds a block is on Cc as a holder. The key's date is the game
    * date; kickoff and gameday render only on it, winners on it or the morning
    * after (its last game can end past midnight).
    */
@@ -44,10 +49,14 @@ interface Family {
   render: Renderer;
 }
 
+/** Why the recruit broadcast has no envelope (Anthony's no-Bcc rule, 2026-12-25). The database refuses its plan and claim too (migration 46). */
+export const RECRUIT_BROADCAST_OFF =
+  "the recruit broadcast is off since 2026-12-25: no TNF email uses Bcc, and on Cc its prospects would all see each other's addresses";
+
 export const FAMILIES: Family[] = [
   { name: "holder_checkin", match: /^holder_checkin_(\d{4}-\d{2}-\d{2})$/, dated: true, broadcast: false, render: holderCheckin },
   { name: "recruit", match: /^recruit_(\d{4}-\d{2}-\d{2})$/, dated: true, broadcast: false, render: recruit },
-  { name: "recruit_broadcast", match: RECRUIT_BROADCAST_KEY, dated: true, broadcast: true, render: recruitBroadcast },
+  { name: "recruit_broadcast", match: RECRUIT_BROADCAST_KEY, dated: true, broadcast: true, off: RECRUIT_BROADCAST_OFF, render: recruitBroadcast },
   { name: "reply", match: REPLY_KEY, dated: false, broadcast: false, voice: true, render: reply },
   { name: "digest", match: /^digest_(\d{4}-\d{2}-\d{2})$/, dated: true, broadcast: false, render: digest },
   { name: "status", match: /^status_[a-z0-9_-]+$/, dated: false, broadcast: false, render: status },
@@ -123,7 +132,7 @@ export function renderEvent(ctx: EmailContext, args: EventArgs = {}): Rendered {
 
 /**
  * The envelope for an event: a broadcast gets every owner on To and the
- * derived list, minus To, in Bcc; a per-recipient event gets its one
+ * derived list, minus To, on Cc, never a Bcc; a per-recipient event gets its one
  * recipient and nothing else, whatever owners are passed.
  */
 export function envelopeFor(
@@ -131,6 +140,7 @@ export function envelopeFor(
   opts: { adminEmail: string; recipient?: string; owners?: OwnerAddress[]; derived?: string[]; omit?: string[] },
 ): Envelope {
   const f = familyOf(eventKey);
+  if (f.off) throw new Error(`${eventKey} refused: ${f.off}`);
   if (f.broadcast) {
     if (!opts.owners) throw new Error(`${eventKey} is a broadcast: it needs the owners table export (--owners)`);
     if (f.day) {

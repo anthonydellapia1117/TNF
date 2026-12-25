@@ -68,7 +68,7 @@ describe("recipients", () => {
       person({ full_name: "Ed D", blocks: [9, 42, 93] }),
       person({ full_name: "Eric Nardini", email: " En927898@gmail.com " }),
     ]);
-    expect(r.bcc).toEqual([
+    expect(r.holders).toEqual([
       "bobm@mmelectrical.net",
       "En927898@gmail.com",
       "ray@economydelivers.com",
@@ -91,7 +91,7 @@ describe("recipients", () => {
       person({ full_name: "A", email: "Vincent@reisenagency.com" }),
       person({ full_name: "B", cc_email: "vincent@REISENAGENCY.com" }),
     ]);
-    expect(r.bcc).toEqual(["Vincent@reisenagency.com"]);
+    expect(r.holders).toEqual(["Vincent@reisenagency.com"]);
     expect(r.counts.shared).toBe(1);
   });
 
@@ -114,7 +114,7 @@ describe("digits", () => {
     const pack = buildGameDayPack({ ...G01, row_digits: null }, [], "https://x.test");
     expect(pack.digitsLive).toBe(false);
     expect(pack.gameCode).toBe("G01");
-    expect(pack.recipients.bcc).toEqual([]);
+    expect(pack.recipients.holders).toEqual([]);
     expect(pack.grid).toEqual({ mode: "attached" });
   });
 });

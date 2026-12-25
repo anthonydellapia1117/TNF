@@ -17,8 +17,8 @@ Digits are drawn per day, not per week: the morning run calls `admin_draw_day`
 own draw with fresh randomness, and never redraws. The morning run sends the
 kickoff email (the claim deadline) and the game-day email; the results run
 sends the winners email. All three are templates in
-`src/lib/email/events/day.ts`, To Anthony, Cc RM and MAP, Bcc holders, one
-send per event key. The prompts are `docs/GAME_DAY_PROMPT.md` and
+`src/lib/email/events/day.ts`, To Anthony, Cc RM, MAP and the holders, no
+Bcc (Anthony, 2026-12-25), one send per event key. The prompts are `docs/GAME_DAY_PROMPT.md` and
 `docs/RESULTS_PROMPT.md`.
 
 **Part O (Anthony, 2026-11-23, approved in the TNF PM chat at 9:59 PM ET).**
@@ -329,13 +329,14 @@ conventions).
 
 **The To line of every broadcast comes from the `owners` table, at send
 time.** Anthony's rule of 2026-10-07: every broadcast email (one body, many
-recipients in Bcc) carries every owner on To. The exceptions are in CLAUDE.md:
+recipients) carries every owner on To. Since 2026-12-25 no TNF email has a
+Bcc: the recipients are on Cc, where everyone can see them. The exceptions are in CLAUDE.md:
 the format email (Part L, To Anthony with every other owner on Cc) and the
-three day emails (Part N, To Anthony, Cc RM and MAP, Bcc every holder's own
+three day emails (Part N, To Anthony, Cc RM, MAP and every holder's own
 address, no owner left off). For the rest, `src/lib/email/envelope.ts`
 builds it: Anthony's address first, then each other owner's primary address
 (RM, MAP, JPOD, GD, EJD, NL, BG, TJA, DN), ten in all. An owner's
-`alt_email` is never addressed, on To or in Bcc, so an owner whose second
+`alt_email` is never addressed, on To or Cc, so an owner whose second
 address is a prospect or a holder's still gets one copy (Anthony,
 2026-10-14). Anthony has one address on this pool. The routine exports the
 table through the Supabase connector with "The owners query" below and hands
@@ -349,7 +350,8 @@ one send at a time: `npm run email -- --omit-owner <CODE>` names an owner with
 no address to leave off, and the claim before the send
 (`admin_email_claim_broadcast`) refuses unless the codes named are exactly the
 owners with no address, then writes one `broadcast_owner_omitted` audit row
-per code. The recruit broadcast of 2026-10-13 left DN off that way. The
+per code. The recruit broadcast of 2026-10-13 left DN off that way (that
+broadcast is off since 2026-12-25). The
 game-day pack, a manual command since Part N, is a draft with no claim, so its
 override is recorded on its own (Anthony, 2026-11-20, Part M): when Anthony
 runs it while DN is the one owner with no address,
@@ -358,7 +360,7 @@ makes the same check and writes the same audit row, once per game, then
 `npm run game-day -- --omit-owner DN`. Any other blank owner still stops the
 draft. No routine runs it.
 
-The Bcc is the participant query minus every address already on To, so an
+The Cc is the participant query minus every address already on To, so an
 owner who also holds a block is listed once, on To. Per-recipient email (a
 holder check-in, the recruit send, a sweep reply, the digest, a status report)
 never carries an owner on To or Cc.
@@ -453,9 +455,9 @@ left join participants p on p.id = v.participant_id;
 
 Read-only, run through the Supabase connector as the admin, for the manual
 game-day pack (`npm run game-day --participants`); no routine runs it since
-Part N, and the day emails take their Bcc from `admin_email_broadcast_plan`.
+Part N, and the day emails take their Cc from `admin_email_broadcast_plan`.
 Email is a secret: it goes to `/tmp/participants.json` and into the draft's
-Bcc, never into the report and never into the repo.
+Cc, never into the report and never into the repo.
 
 ```sql
 select p.full_name, p.display_alias, p.email, p.cc_email,

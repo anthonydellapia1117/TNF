@@ -304,7 +304,7 @@ describe("recruit broadcast", () => {
 });
 
 // Parts J and L (Anthony, 2026-11-10): the format email, in Anthony's words,
-// approved 12:38 PM ET. To Anthony, Cc the owners, Bcc the holders. Every app
+// approved 12:38 PM ET. To Anthony, Cc the owners and the holders. Every app
 // number from the database, no dollar sign; the plain text wraps at 69, so the
 // words below are his exactly and only the line breaks are the module's.
 describe("format change broadcast", () => {
@@ -634,34 +634,33 @@ describe("MIME", () => {
     expect(msg).not.toMatch(/^Bcc:/m);
     expect(msg).not.toMatch(/^Cc:/m);
   });
-  it("carries a Cc header only when one is given (the format email, Part L)", () => {
-    const msg = buildMime({ from: "a@tnf.test", to: ["a@tnf.test"], cc: ["rm@tnf.test", "map@tnf.test"], bcc: ["h@tnf.test"], email, boundary: "seed" }).toString("utf8");
+  it("carries a Cc header only when one is given", () => {
+    const msg = buildMime({ from: "a@tnf.test", to: ["a@tnf.test"], cc: ["rm@tnf.test", "map@tnf.test", "h@tnf.test"], email, boundary: "seed" }).toString("utf8");
     expect(msg).toMatch(/^To: a@tnf\.test\r$/m);
-    expect(msg).toMatch(/^Cc: rm@tnf\.test, map@tnf\.test\r$/m);
-    expect(msg).toMatch(/^Bcc: h@tnf\.test\r$/m);
+    expect(msg).toMatch(/^Cc: rm@tnf\.test, map@tnf\.test, h@tnf\.test\r$/m);
     expect(buildMime({ from: "a@tnf.test", to: ["a@tnf.test"], cc: [], email }).toString("utf8")).not.toMatch(/^Cc:/m);
   });
   it("wraps the alternative in multipart/mixed only when files ride along, and refuses a header line break", () => {
     const msg = buildMime({
-      from: "a@tnf.test", to: ["a@tnf.test"], bcc: ["h@tnf.test"], email, boundary: "seed",
+      from: "a@tnf.test", to: ["a@tnf.test"], cc: ["h@tnf.test"], email, boundary: "seed",
       attachments: [{ filename: "TNF_x.png", mimeType: "image/png", content: new Uint8Array([1, 2, 3]) }],
     }).toString("utf8");
     expect(msg).toContain('Content-Type: multipart/mixed; boundary="mix-seed"');
     expect(msg).toContain('Content-Disposition: attachment; filename="TNF_x.png"');
-    expect(msg).toMatch(/^Bcc: h@tnf\.test\r$/m);
+    expect(msg).toMatch(/^Cc: h@tnf\.test\r$/m);
     expect(() => buildMime({ from: "a@tnf.test", to: ["a@tnf.test\r\nBcc: x@tnf.test"], email })).toThrow(/line break/);
   });
 
-  // G4: one message with well over a hundred in Bcc. RFC 5322 caps a line at
+  // G4: one message with well over a hundred on Cc. RFC 5322 caps a line at
   // 998 characters; an unfolded list of that size runs to several thousand.
   it("folds a long address list after its commas, every line short, every address kept", () => {
-    const bcc = Array.from({ length: 150 }, (_, i) => `recipient-number-${i}@tnf.test`);
-    const msg = buildMime({ from: "a@tnf.test", to: ["a@tnf.test"], bcc, email, boundary: "seed" }).toString("utf8");
+    const cc = Array.from({ length: 150 }, (_, i) => `recipient-number-${i}@tnf.test`);
+    const msg = buildMime({ from: "a@tnf.test", to: ["a@tnf.test"], cc, email, boundary: "seed" }).toString("utf8");
     for (const line of msg.split("\r\n")) expect(line.length).toBeLessThan(998);
     const head = msg.split("\r\n\r\n")[0];
     const unfolded = head.replace(/\r\n[ \t]/g, " ");
-    const line = unfolded.split("\r\n").find((l) => l.startsWith("Bcc: "));
-    expect(line?.slice(5).split(/,\s*/)).toEqual(bcc);
+    const line = unfolded.split("\r\n").find((l) => l.startsWith("Cc: "));
+    expect(line?.slice(4).split(/,\s*/)).toEqual(cc);
     // A short list stays on one line, as before.
     expect(buildMime({ from: "a@tnf.test", to: ["a@tnf.test", "b@tnf.test"], email }).toString("utf8")).toMatch(/^To: a@tnf\.test, b@tnf\.test\r$/m);
   });

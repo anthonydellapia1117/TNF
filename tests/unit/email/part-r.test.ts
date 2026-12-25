@@ -186,7 +186,7 @@ describe("the MIME with inline pictures", () => {
   const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
   const email = { subject: "TNF Holiday Pool 2026 | Game day numbers", text: "plain\n", html: '<p><img src="cid:grid-g02@tnf"></p>' };
   const raw = buildMime({
-    from: "A <a@tnf.test>", to: ["a@tnf.test"], cc: ["c@tnf.test"], bcc: ["b@tnf.test"], email,
+    from: "A <a@tnf.test>", to: ["a@tnf.test"], cc: ["c@tnf.test", "b@tnf.test"], email,
     inline: [{ cid: "grid-g02@tnf", filename: "grid-g02.png", mimeType: "image/png", content: png }],
     boundary: "t",
   }).toString("utf8");
@@ -202,9 +202,10 @@ describe("the MIME with inline pictures", () => {
     expect(raw).toContain("--alt-t--");
   });
 
-  it("keeps the plain-text part standing alone, first, and the Bcc on the header", () => {
+  it("keeps the plain-text part standing alone, first, and everyone on the Cc header", () => {
     expect(raw.indexOf('Content-Type: text/plain')).toBeLessThan(raw.indexOf("multipart/related"));
-    expect(raw).toContain("Bcc: b@tnf.test");
+    expect(raw).toContain("Cc: c@tnf.test, b@tnf.test");
+    expect(raw).not.toMatch(/^bcc:/im);
   });
 
   it("is unchanged with no pictures: no related part", () => {

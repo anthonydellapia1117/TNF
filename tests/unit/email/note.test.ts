@@ -71,9 +71,9 @@ describe("note_<date>_<name> (Part S)", () => {
     expect(r.email.html).not.toMatch(/<img/);
   });
 
-  it("is per recipient: To the one holder, nobody on Cc or Bcc", () => {
+  it("is per recipient: To the one holder, nobody on Cc", () => {
     expect(familyOf(KEY).broadcast).toBe(false);
-    expect(envelopeFor(KEY, { adminEmail: "anthony@tnf.test", recipient: "Pat@tnf.test" })).toEqual({ to: ["pat@tnf.test"], cc: [], bcc: [] });
+    expect(envelopeFor(KEY, { adminEmail: "anthony@tnf.test", recipient: "Pat@tnf.test" })).toEqual({ to: ["pat@tnf.test"], cc: [], holders: [] });
   });
 
   it("puts each picture inline by Content-ID in a multipart/related message", () => {

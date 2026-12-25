@@ -604,24 +604,39 @@ it does not move blocks.
 
 ## Email to the pool
 
+- **No Bcc on any TNF email (Anthony, 2026-12-25). Everyone is visible.**
+  Whoever used to be in Bcc is on Cc. Who gets each email did not change, and
+  an owner's `alt_email` is still never used.
+  - **Kickoff, game-day and winners emails:** To Anthony. Cc Ron, then Mike,
+    then every holder's own address, sorted, each address once. The 25 to 40
+    range counts the holders on Cc.
+  - **The format email and the game-day pack** move the same way: their
+    holders go on Cc after the owners.
+  - **The recruit broadcast is off.** On Cc, prospects who are not in the pool
+    would see each other's addresses. The command, `admin_email_broadcast_plan`
+    and the claim all refuse it until Anthony says otherwise. The per-recipient
+    recruit send is unchanged.
+  - **What holds it:** the envelope has no Bcc field, `buildMime` and the
+    Gmail send and draft calls refuse one, and the claim refuses a plan that
+    carries one (migration 46). `tests/unit/email/no-bcc.test.ts` builds every
+    email there is and fails on any Bcc.
 - **Every broadcast email carries every owner in To**, except the format
   email (`format_change_<date>`, Part L), which Anthony addressed To himself
-  alone with every other owner on Cc and each holder's own address in Bcc
+  alone with every other owner and then each holder's own address on Cc
   (never a holder's `cc_email`, which can be someone else), and the three
-  game-day emails (Part N, below), which go To Anthony, Cc RM and MAP. Those
-  four are the pool emails with a Cc (`ownersOnCcEnvelope` and `dayEnvelope`
-  in `src/lib/email/envelope.ts`, migrations 41 and 43). A broadcast is one
-  body to many recipients in Bcc (the recruit broadcast, and the game-day
-  pack when Anthony runs it; the format and game-day emails are broadcasts
-  on their own envelopes, as above). Its To is
-  Anthony's address first, then each other owner's primary address, read at
+  game-day emails (Part N, below), which go To Anthony, Cc RM, MAP and the
+  holders (`ownersOnCcEnvelope` and `dayEnvelope` in
+  `src/lib/email/envelope.ts`, migrations 41, 43 and 46). A broadcast is one
+  body to many recipients on Cc (the game-day pack when Anthony runs it; the
+  format and game-day emails are broadcasts on their own envelopes, as
+  above). Its To is Anthony's address first, then each other owner's primary address, read at
   send time from the admin-only `owners` table: RM, MAP, JPOD, GD, EJD, NL,
   BG, TJA and DN, ten addresses in all. Never an owner's `alt_email`, on To
-  or in Bcc. Its Bcc is the derived recipient list minus every address
+  or Cc. Its Cc is the derived recipient list minus every address
   already on To and minus every owner's `alt_email`, so an owner who also
   holds a block, or whose second address is a prospect or a holder's, gets
   one copy, at his primary (Anthony, 2026-10-14; MAP's is the one alt on
-  file). Nothing goes in Cc, the format email and the game-day emails aside. Anthony's rule, set 2026-10-07; it replaced the
+  file). Anthony's rule, set 2026-10-07; it replaced the
   2026-09-09 version, which read the owner addresses from a routine variable.
   `src/lib/email/envelope.ts` builds it, and `tests/unit/email/envelope.test.ts`
   holds it.
@@ -642,9 +657,9 @@ it does not move blocks.
     times, each game's drawn rows and columns, each grid) and the winners
     email (`winners_<date>`, once that day's games are final: per game, the
     halftime and final score, winning block, name and amount, the grid;
-    nothing about payment status). **To Anthony, Cc RM and MAP, Bcc every
-    holder's own address**, no other owner: an owner who holds a block gets
-    it in Bcc as a holder, and an owner's alt never. DN having no address
+    nothing about payment status). **To Anthony, Cc RM, MAP and every
+    holder's own address** (on Cc, no Bcc, since 2026-12-25), no other owner:
+    an owner who holds a block gets it on Cc as a holder, and an owner's alt never. DN having no address
     does not touch these. The claim refuses a game-day email whose games are
     not drawn and published, and a winners email whose games are not scored
     or whose winning block has no payout behind it: an unpaid winning block
@@ -669,8 +684,8 @@ it does not move blocks.
     send time (the block list query in `docs/ROUTINES.md`), then the one link.
     **The list includes every holder's email address and every holder who has
     an address sees all of them.** Anthony was told so and chose it, 2026-11-25
-    6:52 PM. Recipients are unchanged (To Anthony, Cc RM and MAP, Bcc every
-    holder's own address) and the Gmail API takes all 35 with the picture
+    6:52 PM. Recipients are unchanged (To Anthony, Cc RM, MAP and, since
+    2026-12-25, every holder's own address) and the Gmail API takes all 35 with the picture
     (verified 2026-11-25). **The repo is public: addresses live only in the
     `/tmp` file the routine writes, never in a repo file, a fixture, a log or
     a report.** The dry run prints the email with every address masked, and
@@ -690,10 +705,11 @@ it does not move blocks.
     `npm run game-day -- --omit-owner DN`. That holds only while DN is the
     one owner with no address; any other blank owner still stops the draft.
   - **The recruit broadcast** (`recruit_broadcast_<date>`, Anthony
-    2026-10-13): one message, To every owner with an address, Bcc every active
+    2026-10-13; **off since 2026-12-25**, see the no-Bcc rule above). It went
+    out as one message, To every owner with an address, Bcc every active
     prospect and every holder address (email and cc_email), deduped, minus To,
     minus anything recruit-excluded, blocklisted, an owner's alt or Anthony's.
-    `admin_email_broadcast_plan` derives it and prints P + H - O - T - X =
+    `admin_email_broadcast_plan` derived it as P + H - O - T - X =
     Bcc; every recipient is ledgered in `email_sends` under the one key. It
     replaced a separate holder check-in: holders are on it.
 - **Per-recipient email never carries an owner** on To or Cc: a holder

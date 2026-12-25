@@ -1,7 +1,7 @@
 "use client";
 
 // F5: the distribution list. One tap to copy every visible address into a
-// BCC field — filtered to paid, unpaid, or missing-email as needed. A
+// Cc field — filtered to paid, unpaid, or missing-email as needed. A
 // missing email is a legitimate state (spec H4: text/in-person signups),
 // so it renders amber-informational, never as an error. Likewise a SHARED
 // address is a legitimate state — spouses, business partners, friends who
@@ -109,7 +109,7 @@ export function EmailsClient({
     return m;
   }, [participants]);
 
-  // A shared address goes into the BCC field once, not once per person.
+  // A shared address goes into the Cc field once, not once per person.
   const addresses = useMemo(
     () =>
       Array.from(
@@ -125,7 +125,7 @@ export function EmailsClient({
     try {
       await navigator.clipboard.writeText(joined);
       toast.success(
-        `${addresses.length} address${addresses.length === 1 ? "" : "es"} copied — paste into BCC`,
+        `${addresses.length} address${addresses.length === 1 ? "" : "es"} copied — paste into Cc`,
       );
     } catch {
       toast.error("Copy failed — long-press the preview and copy manually.");
@@ -179,7 +179,7 @@ export function EmailsClient({
         ))}
       </div>
 
-      {/* BCC preview */}
+      {/* Cc preview */}
       <div className="overflow-x-auto rounded-lg border border-border bg-surface px-3 py-2">
         <p className="font-mono text-xs whitespace-nowrap text-muted-foreground">
           {joined || "No addresses in this view."}

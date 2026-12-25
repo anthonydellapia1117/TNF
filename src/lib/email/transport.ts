@@ -4,6 +4,8 @@
 // GMAIL_OAUTH_CLIENT_SECRET), and refuses to do anything until the mailbox
 // it is connected to is ADMIN_EMAIL. Nothing here prints a token.
 
+import { assertNoBcc } from "./mime.ts";
+
 const API = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 export interface GmailEnv {
@@ -190,12 +192,14 @@ export class Gmail {
   }
 
   async send(raw: Buffer, threadId?: string): Promise<{ id: string; threadId: string }> {
+    assertNoBcc(raw);
     const j = await this.post("/messages/send", { raw: b64url(raw), ...(threadId ? { threadId } : {}) });
     if (typeof j.id !== "string") throw new Error("gmail send: no message id in the response");
     return { id: j.id, threadId: String(j.threadId ?? "") };
   }
 
   async createDraft(raw: Buffer, threadId?: string): Promise<{ draftId: string; messageId: string }> {
+    assertNoBcc(raw);
     const j = await this.post("/drafts", { message: { raw: b64url(raw), ...(threadId ? { threadId } : {}) } });
     const msg = (j.message ?? {}) as { id?: string };
     if (typeof j.id !== "string" || !msg.id) throw new Error("gmail draft: no draft id in the response");

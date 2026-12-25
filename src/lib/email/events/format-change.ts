@@ -1,7 +1,7 @@
 // The format email (Anthony, 2026-11-10, Parts J and L). Event key:
 // format_change_YYYY-MM-DD. A broadcast with its own envelope, which Anthony
 // set for this send: To Anthony alone, Cc every other owner with an address,
-// Bcc every holder address (admin_email_broadcast_plan, migration 41).
+// then every holder address (admin_email_broadcast_plan, migration 46).
 //
 // The words are Anthony's, approved at 12:38 PM ET on 2026-11-10. Every number
 // that the app holds comes from the database (config and the slate): the
